@@ -6815,6 +6815,7 @@ function Instructions() {
     if (!window.confirm("PIN lock hata dein?")) return;
     try {
       localStorage.removeItem("ghar-finance-pin");
+      localStorage.removeItem("ghar-finance-bio");
       sessionStorage.removeItem("ghar-finance-unlocked");
     } catch (e) {}
     forceRender(n => n + 1);
@@ -6860,7 +6861,7 @@ function Instructions() {
   }), /*#__PURE__*/React.createElement(Btn, {
     kind: "primary",
     onClick: setPin
-  }, "PIN Set Karein"))), guide.map(([t, d]) => /*#__PURE__*/React.createElement(Card, {
+  }, "PIN Set Karein"))), /*#__PURE__*/React.createElement(BioSetting, { hasPin: !!currentPin }), guide.map(([t, d]) => /*#__PURE__*/React.createElement(Card, {
     key: t,
     style: {
       padding: 14,
@@ -7018,6 +7019,55 @@ function Login() {
     style: { textAlign: "center", fontSize: 12.5, color: "var(--muted)", cursor: "pointer", marginTop: 10 }
   }, "Password bhool gaye?")));
 }
+/* ---- Fingerprint / face unlock (WebAuthn, phone ke lock-screen wali biometrics) ---- */
+const BIO_KEY = "ghar-finance-bio";
+const bioB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const bioFromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+async function bioSupported() {
+  try { return !!(window.PublicKeyCredential && (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())); } catch (e) { return false; }
+}
+function bioEnabled() { try { return !!localStorage.getItem(BIO_KEY); } catch (e) { return false; } }
+async function bioRegister() {
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp: { name: "Ghar Finance" },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "ghar-finance", displayName: "Ghar Finance" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+    timeout: 60000
+  } });
+  localStorage.setItem(BIO_KEY, bioB64(cred.rawId));
+}
+async function bioVerify() {
+  const id = bioFromB64(localStorage.getItem(BIO_KEY));
+  await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials: [{ type: "public-key", id }],
+    userVerification: "required",
+    timeout: 60000
+  } });
+  return true;
+}
+function BioSetting({ hasPin }) {
+  const h = React.createElement;
+  const [ok, setOk] = React.useState(null);
+  const [on, setOn] = React.useState(bioEnabled());
+  const [msg, setMsg] = React.useState("");
+  React.useEffect(() => { bioSupported().then(setOk); }, []);
+  if (!hasPin) return null;
+  const enable = async () => {
+    setMsg("");
+    try { await bioRegister(); setOn(true); setMsg("Fingerprint ON ho gaya ✓"); }
+    catch (e) { setMsg("Fingerprint set nahi hua. Phone ki Settings me fingerprint/screen lock ON hona chahiye. (" + ((e && e.name) || "error") + ")"); }
+  };
+  const disable = () => { try { localStorage.removeItem(BIO_KEY); } catch (e) {} setOn(false); setMsg("Fingerprint band kar diya."); };
+  return h(Card, { style: { padding: 14, marginBottom: 14, border: "1px solid #334155" } },
+    h("div", { style: { fontWeight: 700, marginBottom: 4 } }, "👆 Fingerprint se kholein"),
+    h("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, marginBottom: 10 } },
+      ok === false ? "Is phone/browser par fingerprint support nahi mil raha." : on ? "Fingerprint ON hai. App khulte hi fingerprint mangegi; na chale to PIN daal sakte hain." : "PIN ke saath fingerprint bhi laga sakte hain. PIN hamesha backup rahega."),
+    ok !== false && (on ? h(Btn, { onClick: disable }, "Fingerprint band karein") : h(Btn, { kind: "primary", onClick: enable }, "Fingerprint ON karein")),
+    msg && h("div", { style: { fontSize: 12.5, marginTop: 8, color: "#f59e0b" } }, msg));
+}
 function PinGate({
   user
 }) {
@@ -7038,6 +7088,12 @@ function PinGate({
   const [unlocked, setUnlocked] = useState(!storedPin || alreadyUnlocked);
   const [entry, setEntry] = useState("");
   const [error, setError] = useState("");
+  const bioOn = !!storedPin && bioEnabled();
+  const tryBio = async () => {
+    try { await bioVerify(); setUnlocked(true); try { sessionStorage.setItem("ghar-finance-unlocked", "yes"); } catch (e) {} }
+    catch (e) { setError("Fingerprint nahi chala, PIN daalein."); setTimeout(() => setError(""), 2200); }
+  };
+  useEffect(() => { if (bioOn && !alreadyUnlocked) tryBio(); }, []);
   const tryUnlock = val => {
     if (val === storedPin) {
       setUnlocked(true);
@@ -7088,7 +7144,7 @@ function PinGate({
       color: "var(--muted)",
       marginBottom: 18
     }
-  }, "PIN daalein"), /*#__PURE__*/React.createElement("div", {
+  }, "PIN daalein"), bioOn && /*#__PURE__*/React.createElement("button", { onClick: tryBio, style: { marginBottom: 14, padding: "10px 18px", borderRadius: 12, background: "#1e293b", border: "1px solid #334155", color: "var(--text)", fontSize: 14, cursor: "pointer" } }, "👆 Fingerprint se kholein"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 10,
