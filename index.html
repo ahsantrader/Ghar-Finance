@@ -23,7 +23,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Ghar Finance</title>
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#0B1220" />
+<meta name="theme-color" content="#0a1020" />
+<link rel="icon" type="image/png" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -49,23 +50,46 @@
   const db = firebase.firestore();
   try { db.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#020617; --card:#0f172a; --card-alt:#1e293b; --text:#f1f5f9;
-    --muted:#94a3b8; --muted2:#64748b; --border:#1e293b; --input-bg:#1e293b; --input-border:#334155;
+    --bg:#070b17; --card:#0d1424; --card-alt:#141d33; --text:#eef2fb; --text-soft:#c3cde3;
+    --muted:#8d9bb8; --muted2:#5f6f90; --border:#1a2440; --input-bg:#141d33; --input-border:#273557;
+    --accent:#8aa4ff; --accent-soft:rgba(109,93,252,.16); --gold:#f5c451; --sidebar:#0a1020; --glass:rgba(10,16,32,.78);
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22);
   }
   .theme-light {
-    --bg:#f1f5f9; --card:#ffffff; --card-alt:#f8fafc; --text:#0f172a;
-    --muted:#64748b; --muted2:#94a3b8; --border:#e2e8f0; --input-bg:#f8fafc; --input-border:#cbd5e1;
+    --bg:#f4f6fb; --card:#ffffff; --card-alt:#f6f8fc; --text:#0b1530; --text-soft:#33415f;
+    --muted:#5d6b8a; --muted2:#8a96b1; --border:#e4e9f2; --input-bg:#f6f8fc; --input-border:#d3dbe9;
+    --accent:#4338ca; --accent-soft:rgba(67,56,202,.09); --gold:#b7791f; --sidebar:#ffffff; --glass:rgba(255,255,255,.82);
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06);
   }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
-  input, select, button { font-family: inherit; }
-  ::-webkit-scrollbar { width:8px; height:8px; }
-  ::-webkit-scrollbar-thumb { background:#334155; border-radius:8px; }
-  table { border-collapse: collapse; width:100%; }
-  .fade-in { animation: fadeIn .25s ease; }
-  @keyframes fadeIn { from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)} }
+  .gf-dark { --text:#eef2fb; --text-soft:#c3cde3; --muted:#8d9bb8; --muted2:#5f6f90; --border:#1a2440; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-feature-settings:"cv11","ss01"; -webkit-font-smoothing:antialiased; line-height:1.45; }
+  input, select, button, textarea { font-family: inherit; }
+  ::selection { background:rgba(99,140,255,.35); }
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-thumb { background:var(--input-border); border-radius:10px; border:2px solid transparent; background-clip:padding-box; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  .gf-num { font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width:100%; font-variant-numeric: tabular-nums; }
+  tbody tr { transition: background .15s ease; }
+  tbody tr:hover { background: var(--accent-soft); }
+  th { position:sticky; top:0; }
+  input, select, textarea { transition: border-color .15s ease, box-shadow .15s ease; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent) !important; box-shadow:0 0 0 3px var(--accent-soft); }
+  .gf-btn { transition: transform .12s ease, filter .15s ease, background .15s ease; user-select:none; }
+  .gf-btn:hover { filter:brightness(1.08); }
+  .gf-btn:active { transform:scale(.97); }
+  .gf-btn:focus-visible, .gf-nav:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .gf-nav { transition: background .15s ease, color .15s ease; }
+  .gf-nav:not(.on):hover { background: var(--accent-soft); color: var(--text); }
+  .gf-card { transition: border-color .2s ease, transform .2s ease; }
+  .fade-in { animation: fadeIn .28s cubic-bezier(.2,.7,.2,1); }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)} }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
   @media print {
     .no-print { display:none !important; }
     body { background:white; color:black; }
@@ -251,6 +275,9 @@ function defaultState() {
     lowBalanceThreshold: 0,
     categoryBudgets: {},
     udhaar: [],
+    fullAppForFamily: false,
+    memberEmails: [],
+    memberPerms: {},
   };
 }
 // Migrates older data shapes forward: dynamic rent units, year-keyed rent,
@@ -260,7 +287,7 @@ function hydrateData(raw) {
     ...defaultState(),
     ...(raw || {})
   };
-  if (!data.rentUnits || !data.rentUnits.length) {
+  if (!data.rentUnits || (!data.rentUnits.length && !data.rentUnitsInitialized)) {
     data.rentUnits = DEFAULT_RENT_UNITS.map(u => ({
       ...u
     }));
@@ -312,24 +339,222 @@ function hydrateData(raw) {
   }
   return data;
 }
-function loadData() {
+/* ============================== HOUSEHOLDS & ACCESS ============================== */
+const lowerEmail = e => String(e || "").trim().toLowerCase();
+const uniq = arr => [...new Set(arr)];
+function adminsOf(payload) {
+  return uniq(((payload || {}).adminEmails || []).map(lowerEmail).filter(Boolean));
+}
+function membersOf(payload) {
+  const p = payload || {};
+  return uniq([...(p.adminEmails || []), ...(p.memberEmails || [])].map(lowerEmail).filter(Boolean));
+}
+// What each family member may do. Admins can always do everything.
+const PERM_KEYS = [["balance", "Balance dekhna"], ["kharcha", "Kharcha likhna"], ["rent", "Rent likhna"], ["udhaar", "Udhaar likhna"], ["search", "Purani entries dhoondna"], ["full", "Poora app (reports wagera)"]];
+const PERM_PRESETS = {
+  view: { balance: true, kharcha: false, rent: false, udhaar: false, search: false, full: false },
+  daily: { balance: true, kharcha: true, rent: false, udhaar: false, search: true, full: false },
+  helper: { balance: true, kharcha: true, rent: true, udhaar: true, search: true, full: false },
+  full: { balance: true, kharcha: true, rent: true, udhaar: true, search: true, full: true }
+};
+const PRESET_LABELS = [["view", "Sirf balance dekhna"], ["daily", "Roz ka kharcha"], ["helper", "Kharcha + Rent + Udhaar"], ["full", "Poora app"]];
+function permsFor(data, email, isAdmin) {
+  if (isAdmin) return PERM_PRESETS.full;
+  const own = ((data || {}).memberPerms || {})[lowerEmail(email)];
+  if (own) return { ...PERM_PRESETS.view, ...own };
+  return (data || {}).fullAppForFamily ? PERM_PRESETS.full : PERM_PRESETS.helper;
+}
+function cacheKeyFor(fid) {
+  return !fid || fid === "main" ? STORAGE_KEY : STORAGE_KEY + "-" + fid;
+}
+// A brand-new household starts empty: no sample entries and none of the original family's tenants.
+function blankState(email) {
+  return {
+    ...defaultState(),
+    adminEmails: email ? [email] : [],
+    memberEmails: [],
+    income: [],
+    expenses: [],
+    goals: [],
+    rent: {},
+    rentUnits: [],
+    rentUnitsInitialized: true,
+    bankAccounts: [{ id: uid(), name: "Main Account", openingBalance: 0 }],
+    familyMembers: ["Main", "Family"],
+  };
+}
+// Decides which household document this signed-in person belongs to.
+// "main" = the original family. Anyone else only ever reaches their own document (families/<uid>).
+async function resolveHousehold(db, user) {
+  const email = lowerEmail(user.email);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const snap = await db.collection("families").doc("main").get();
+    if (snap.exists) {
+      const d = snap.data() || {};
+      const members = (d.members || []).map(lowerEmail);
+      if (members.includes(email)) return { status: "ready", fid: "main" };
+      // Older document without a member list yet: only the existing admin may get in (and will add the list).
+      if (!d.members && adminsOf(d.payload).includes(email)) return { status: "ready", fid: "main" };
+    }
+  } catch (e) {
+    if (!e || e.code !== "permission-denied") return { status: "error", message: (e && e.message) || "Network masla" };
+  }
+  try {
+    const own = await db.collection("families").doc(user.uid).get();
+    if (own.exists) return { status: "ready", fid: user.uid };
+  } catch (e) {
+    if (!e || e.code !== "permission-denied") return { status: "error", message: (e && e.message) || "Network masla" };
+  }
+  return { status: "none" };
+}
+function HouseholdGate({ user }) {
+  const h = React.createElement;
+  const [state, setState] = React.useState({ status: "loading" });
+  const [tick, setTick] = React.useState(0);
+  React.useEffect(() => {
+    let alive = true;
+    setState({ status: "loading" });
+    resolveHousehold(db, user).then(r => { if (alive) setState(r); });
+    return () => { alive = false; };
+  }, [user.uid, tick]);
+  const shell = (...kids) => h("div", { style: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#020617", padding: 20 } },
+    h("div", { style: { width: "100%", maxWidth: 400 } }, h(Card, { style: { padding: 24 } }, ...kids)));
+  if (state.status === "loading") return shell(h("div", { style: { textAlign: "center", color: "var(--muted)" } }, "Ghar ka data dhoond raha hoon..."));
+  if (state.status === "ready") return h(App, { user: user, fid: state.fid, key: state.fid });
+  if (state.status === "error") return shell(
+    h("div", { style: { fontWeight: 800, marginBottom: 8 } }, "Internet ka masla"),
+    h("div", { style: { fontSize: 13, color: "var(--muted)", marginBottom: 14 } }, "Abhi data tak nahi pahunch saka. Internet check karke dobara koshish karein."),
+    h(Btn, { kind: "primary", onClick: () => setTick(tick + 1) }, "Dobara koshish karein"));
+  return shell(
+    h("div", { style: { fontWeight: 800, fontSize: 17, marginBottom: 8 } }, "Aap kisi ghar ke member nahi hain"),
+    h("div", { style: { fontSize: 13, color: "var(--muted)", lineHeight: 1.6, marginBottom: 14 } }, "Agar aap kisi ghar ka hissa hain, to us ghar ke Admin se kahein ke wo Ghar ke members me ye email add kar de:"),
+    h("div", { style: { fontWeight: 800, marginBottom: 16, wordBreak: "break-all" } }, user.email),
+    h("div", { style: { fontSize: 13, color: "var(--muted)", marginBottom: 10 } }, "Ya apna naya khaali ghar shuru karein:"),
+    h(Btn, { kind: "primary", onClick: () => setState({ status: "ready", fid: user.uid }) }, "Naya khaali ghar shuru karein"),
+    h("div", { style: { marginTop: 14 } }, h(Btn, { onClick: () => auth.signOut() }, "Logout")));
+}
+function MembersCard({ data, setData }) {
+  const h = React.createElement;
+  const [email, setEmail] = React.useState("");
+  const [open, setOpen] = React.useState("");
+  const list = data.memberEmails || [];
+  const perms = data.memberPerms || {};
+  const add = () => {
+    const e = lowerEmail(email);
+    if (!e || !e.includes("@")) { alert("Email theek se likhein."); return; }
+    if (membersOf(data).includes(e)) { alert("Ye email pehle se member hai."); return; }
+    setData(d => ({ ...d, memberEmails: [...(d.memberEmails || []), e], memberPerms: { ...(d.memberPerms || {}), [e]: { ...PERM_PRESETS.helper } } }));
+    setEmail("");
+    setOpen(e);
+  };
+  const remove = e => {
+    if (!window.confirm(`${e} ko ghar se hata dein? Ye is ka access band kar dega.`)) return;
+    setData(d => { const mp = { ...(d.memberPerms || {}) }; delete mp[e]; return { ...d, memberEmails: (d.memberEmails || []).filter(x => x !== e), memberPerms: mp }; });
+  };
+  const setPreset = (e, key) => setData(d => ({ ...d, memberPerms: { ...(d.memberPerms || {}), [e]: { ...PERM_PRESETS[key] } } }));
+  const toggle = (e, k) => setData(d => { const cur = { ...PERM_PRESETS.view, ...((d.memberPerms || {})[e] || PERM_PRESETS.helper) }; return { ...d, memberPerms: { ...(d.memberPerms || {}), [e]: { ...cur, [k]: !cur[k] } } }; });
+  const invite = e => {
+    const msg = `Assalam o Alaikum! Ghar Finance app me aap ka access de diya hai.\n1) Ye link kholein: ${(typeof window!=="undefined"?window.location.origin+window.location.pathname:"")}\n2) "Naya account banana hai" dabayein\n3) Is email se account banayein: ${e}\n4) Apna password khud rakhein.`;
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  };
+  const presetOf = e => {
+    const cur = { ...PERM_PRESETS.view, ...(perms[e] || {}) };
+    const hit = PRESET_LABELS.find(([k]) => PERM_KEYS.every(([pk]) => !!PERM_PRESETS[k][pk] === !!cur[pk]));
+    return hit ? hit[0] : "";
+  };
+  return h(Card, { style: { padding: 14, marginTop: 14 } },
+    h("div", { style: { fontWeight: 800, marginBottom: 6 } }, "👪 Ghar ke members aur unke ikhtiyarat"),
+    h("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 } }, "Yahan email add karein, phir 'Invite bhejein' dabayein. Wo banda link khol kar usi email se apna account banayega aur sirf wohi cheezein dekhega jo aap ne di hon."),
+    adminsOf(data).map(e => h("div", { key: e, style: { fontSize: 13, padding: "4px 0" } }, "👑 ", e, " (admin — sab kuch)")),
+    list.map(e => {
+      const cur = { ...PERM_PRESETS.view, ...(perms[e] || {}) };
+      const pk = presetOf(e);
+      return h("div", { key: e, style: { borderTop: "1px solid var(--border)", padding: "8px 0" } },
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" } },
+          h("span", { style: { fontSize: 13, fontWeight: 700, wordBreak: "break-all" } }, "👤 ", e),
+          h("span", { style: { display: "flex", gap: 10, fontSize: 13 } },
+            h("span", { onClick: () => invite(e), style: { color: "#16a34a", cursor: "pointer" } }, "📤 Invite"),
+            h("span", { onClick: () => setOpen(open === e ? "" : e), style: { color: "#60a5fa", cursor: "pointer" } }, open === e ? "Band" : "Ikhtiyar"),
+            h("span", { onClick: () => remove(e), style: { color: "#ef4444", cursor: "pointer" } }, "✕"))),
+        h("div", { style: { fontSize: 11.5, color: "var(--muted)", marginTop: 3 } }, pk ? (PRESET_LABELS.find(([k]) => k === pk) || [])[1] : "Apni pasand ki settings"),
+        open === e && h("div", { style: { marginTop: 8 } },
+          h("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 } }, PRESET_LABELS.map(([k, label]) => h("div", { key: k, onClick: () => setPreset(e, k), style: { padding: "7px 10px", borderRadius: 10, fontSize: 12.5, fontWeight: 700, cursor: "pointer", border: pk === k ? "2px solid #2563eb" : "2px solid var(--input-border)", background: pk === k ? "#2563eb" : "var(--card-alt)", color: pk === k ? "#fff" : "var(--text)" } }, label))),
+          PERM_KEYS.map(([k, label]) => h("label", { key: k, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, padding: "5px 0", cursor: "pointer" } },
+            h("input", { type: "checkbox", checked: !!cur[k], onChange: () => toggle(e, k) }), label))));
+    }),
+    h("div", { style: { display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" } },
+      h("input", { type: "email", placeholder: "member@email.com", value: email, onChange: e => setEmail(e.target.value), style: { ...inputStyle, flex: 1, minWidth: 180 } }),
+      h(Btn, { kind: "primary", onClick: add }, "Add karein")),
+    h("div", { style: { fontSize: 11.5, color: "var(--muted2)", marginTop: 10, lineHeight: 1.5 } }, "Note: ye pabandiyan app ke screens par lagti hain. Poori technical hifazat (server par) ke liye data ko hisson me baantna hoga, jo agla marhala hai."));
+}
+function loadData(fid) {
+  try {
+    const raw = localStorage.getItem(cacheKeyFor(fid));
     if (raw) return hydrateData(JSON.parse(raw));
   } catch (e) {}
-  return defaultState();
+  return fid && fid !== "main" ? blankState("") : defaultState();
 }
 
 /* ============================== SMALL UI PRIMITIVES ============================== */
+const ICON_PATHS = {
+  sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z",
+  home: "M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z",
+  building: "M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M8 8h3M8 12h3M8 16h3M3 21h18",
+  wallet: "M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h14a1 1 0 001-1v-3M3 7h16a1 1 0 011 1v3M16 14h4v-3h-4a1.5 1.5 0 000 3z",
+  repeat: "M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3",
+  receipt: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3zM9 8h6M9 12h6",
+  search: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
+  calendar: "M4 6a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM4 10h16M8 2v4M16 2v4",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  target: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 17a5 5 0 100-10 5 5 0 000 10zM12 13a1 1 0 100-2 1 1 0 000 2z",
+  bank: "M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18",
+  moon: "M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z",
+  gem: "M6 3h12l4 6-10 12L2 9l4-6zM2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12",
+  trend: "M3 17l6-6 4 4 8-8M15 7h6v6",
+  clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
+  handshake: "M11 17l2 2a1.5 1.5 0 002.1-2.1M14 14l2.5 2.5a1.5 1.5 0 002.1-2.1L15 11M8 12l-1.5-1.5L3 14M21 14l-3-3-4-1.5L9.5 12 8 10.5l3-3 3 1.5 3 1M3 14l5 5a1.5 1.5 0 002.1 0",
+  flask: "M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2.2h12.4a1.5 1.5 0 001.3-2.2L14 9V3",
+  calc: "M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2",
+  cloud: "M7 18a5 5 0 01-.5-9.97A6 6 0 0118 9a4.5 4.5 0 01-.5 9H7z",
+  printer: "M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7v-7z",
+  book: "M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5v-17zM4 21.5A2.5 2.5 0 006.5 24H20",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  close: "M6 6l12 12M18 6L6 18",
+  sun: "M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
+  grid: "M4 4h7v7H4V4zM13 4h7v7h-7V4zM4 13h7v7H4v-7zM13 13h7v7h-7v-7z"
+};
+const NAV_ICON = { simple: "sparkle", dashboard: "grid", rent: "building", income: "wallet", recurring: "repeat", expenses: "receipt", search: "search", monthly: "calendar", halfyearly: "calendar", yearly: "chart", goals: "target", cashbank: "bank", zakat: "moon", networth: "gem", trading: "trend", loans: "clock", udhaar: "handshake", whatif: "flask", tax: "calc", analytics: "chart", backup: "cloud", print: "printer", instructions: "book" };
+const NAV_GROUPS = [["Shuruaat", ["simple", "dashboard"]], ["Rozmarra", ["expenses", "income", "rent", "recurring", "udhaar", "search"]], ["Reports", ["monthly", "halfyearly", "yearly", "analytics", "print"]], ["Paisa aur Plan", ["cashbank", "goals", "loans", "networth", "zakat", "trading", "whatif", "tax"]], ["System", ["backup", "instructions"]]];
+function Icon({ name, size = 18, stroke = 1.8, style }) {
+  return React.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: stroke, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0, ...style }, "aria-hidden": "true" }, React.createElement("path", { d: ICON_PATHS[name] || ICON_PATHS.grid }));
+}
+function Logo({ size = 40, radius }) {
+  const id = "lg" + size;
+  return React.createElement("svg", { width: size, height: size, viewBox: "0 0 64 64", style: { flexShrink: 0, borderRadius: radius === undefined ? size * 0.28 : radius, boxShadow: "0 6px 16px rgba(37,99,235,.35)" }, "aria-label": "Ghar Finance" },
+    React.createElement("defs", null,
+      React.createElement("linearGradient", { id: id + "a", x1: "0", y1: "0", x2: "1", y2: "1" }, React.createElement("stop", { offset: "0", stopColor: "#6d5dfc" }), React.createElement("stop", { offset: ".55", stopColor: "#2563eb" }), React.createElement("stop", { offset: "1", stopColor: "#06b6d4" })),
+      React.createElement("linearGradient", { id: id + "b", x1: "0", y1: "0", x2: "0", y2: "1" }, React.createElement("stop", { offset: "0", stopColor: "#fde68a" }), React.createElement("stop", { offset: "1", stopColor: "#f59e0b" }))),
+    React.createElement("rect", { width: 64, height: 64, fill: "url(#" + id + "a)" }),
+    React.createElement("path", { d: "M10 31L32 12l22 19", fill: "none", stroke: "#fff", strokeWidth: 4.2, strokeLinecap: "round", strokeLinejoin: "round" }),
+    React.createElement("path", { d: "M16 29v21a2 2 0 002 2h28a2 2 0 002-2V29", fill: "rgba(255,255,255,.14)", stroke: "#fff", strokeWidth: 3.4, strokeLinejoin: "round" }),
+    React.createElement("rect", { x: 23, y: 40, width: 5, height: 9, rx: 1.4, fill: "#fff" }),
+    React.createElement("rect", { x: 30.5, y: 34, width: 5, height: 15, rx: 1.4, fill: "#fff" }),
+    React.createElement("circle", { cx: 42, cy: 33, r: 5.2, fill: "url(#" + id + "b)" }),
+    React.createElement("path", { d: "M42 30.6v4.8M40.4 32.2c.3-.7 2.9-.7 3.2 0", stroke: "#b45309", strokeWidth: 1.1, strokeLinecap: "round", fill: "none" }));
+}
 function Card({
   children,
   style
 }) {
   return /*#__PURE__*/React.createElement("div", {
+    className: "gf-card",
     style: {
       background: "var(--card)",
       border: "1px solid var(--border)",
-      borderRadius: 16,
+      borderRadius: 18,
+      boxShadow: "var(--shadow)",
       ...style
     }
   }, children);
@@ -344,16 +569,18 @@ function SectionTitle({
     }
   }, /*#__PURE__*/React.createElement("h1", {
     style: {
-      fontSize: 22,
+      fontSize: 26,
       fontWeight: 800,
+      letterSpacing: "-0.02em",
       margin: 0,
       color: "var(--text)"
     }
   }, title), subtitle && /*#__PURE__*/React.createElement("p", {
     style: {
       color: "var(--muted)",
-      fontSize: 13,
-      marginTop: 4
+      fontSize: 13.5,
+      marginTop: 6,
+      lineHeight: 1.5
     }
   }, subtitle));
 }
@@ -366,21 +593,31 @@ function KPI({
   const color = positive === undefined ? "#D4AF37" : positive ? "#34d399" : "#f87171";
   return /*#__PURE__*/React.createElement(Card, {
     style: {
-      padding: 14
+      padding: 16,
+      position: "relative",
+      overflow: "hidden"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 10,
+      position: "absolute", left: 0, top: 14, bottom: 14, width: 3, borderRadius: 3, background: color, opacity: .9
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 10.5,
       textTransform: "uppercase",
-      letterSpacing: .5,
+      letterSpacing: .8,
       color: "var(--muted)",
-      fontWeight: 700
+      fontWeight: 700,
+      paddingLeft: 6
     }
   }, label), /*#__PURE__*/React.createElement("div", {
+    className: "gf-num",
     style: {
-      fontSize: 20,
+      fontSize: 22,
       fontWeight: 800,
-      marginTop: 6,
+      letterSpacing: "-0.02em",
+      marginTop: 8,
+      paddingLeft: 6,
       color
     }
   }, value), sub && /*#__PURE__*/React.createElement("div", {
@@ -482,9 +719,10 @@ function Btn({
 }) {
   const kinds = {
     primary: {
-      background: "#2563eb",
+      background: "linear-gradient(180deg,#3b82f6,#2563eb)",
       color: "#fff",
-      border: "none"
+      border: "1px solid #1d4ed8",
+      boxShadow: "0 1px 0 rgba(255,255,255,.18) inset, 0 4px 12px rgba(37,99,235,.28)"
     },
     ghost: {
       background: "var(--card-alt)",
@@ -500,10 +738,11 @@ function Btn({
   };
   return /*#__PURE__*/React.createElement("button", {
     onClick: onClick,
+    className: "gf-btn",
     style: {
       cursor: "pointer",
-      borderRadius: 10,
-      padding: "9px 14px",
+      borderRadius: 11,
+      padding: "10px 16px",
       fontSize: 13,
       fontWeight: 600,
       display: "inline-flex",
@@ -572,7 +811,7 @@ function BarChartSimple({
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 9,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginTop: 4,
       position: "absolute",
       bottom: 0,
@@ -682,11 +921,11 @@ function PieChartSimple({
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, d.name), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#64748b",
+      color: "var(--muted2)",
       marginLeft: "auto"
     }
   }, fmt(d.total))))));
@@ -1044,22 +1283,85 @@ function computeReminders(data) {
 }
 
 /* ============================== FAMILY DATA DOC (shared, realtime) ============================== */
-const FAMILY_DOC = db.collection("families").doc("main");
+// ---- Safe save: 3-way merge so two people editing at once never wipe each other's entries ----
+function jsonEq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+function mergeValue(base, local, remote) {
+  if (jsonEq(local, base)) return remote;      // I did not touch this part -> take the latest from cloud
+  if (jsonEq(remote, base)) return local;      // nobody else touched it -> keep mine
+  if (jsonEq(local, remote)) return local;
+  const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+  if (Array.isArray(local) && Array.isArray(remote)) {
+    const b = Array.isArray(base) ? base : [];
+    const hasId = x => x && typeof x === "object" && x.id !== undefined;
+    if (local.concat(remote, b).every(hasId)) {
+      const bMap = new Map(b.map(x => [x.id, x]));
+      const lMap = new Map(local.map(x => [x.id, x]));
+      const rMap = new Map(remote.map(x => [x.id, x]));
+      const out = [];
+      remote.forEach(r => {
+        const l = lMap.get(r.id), bs = bMap.get(r.id);
+        if (!l) { if (!bs) out.push(r); /* I deleted it -> stays deleted; else it is new from cloud */ else if (!jsonEq(bs, r)) out.push(r); /* someone edited what I deleted: keep their edit */ return; }
+        out.push(jsonEq(l, bs) ? r : (bs && jsonEq(r, bs) ? l : l)); // both edited same record -> mine wins
+      });
+      local.forEach(l => {
+        if (rMap.has(l.id)) return;
+        const bs = bMap.get(l.id);
+        if (!bs) out.push(l);                    // new entry of mine
+        else if (!jsonEq(bs, l)) out.push(l);    // I edited something someone else deleted: keep my edit
+      });
+      return out;
+    }
+    // plain lists (names, emails): 3-way set merge
+    const key = x => JSON.stringify(x);
+    const bS = new Set(b.map(key)), lS = new Set(local.map(key)), rS = new Set(remote.map(key));
+    const out = remote.filter(x => !(bS.has(key(x)) && !lS.has(key(x))));
+    local.forEach(x => { if (!rS.has(key(x)) && !bS.has(key(x))) out.push(x); });
+    return out;
+  }
+  if (isObj(local) && isObj(remote)) {
+    const b = isObj(base) ? base : {};
+    const out = {};
+    new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(b)]).forEach(k => {
+      const inL = k in local, inR = k in remote, inB = k in b;
+      if (inL && inR) out[k] = mergeValue(b[k], local[k], remote[k]);
+      else if (inL) { if (!inB || !jsonEq(local[k], b[k])) out[k] = local[k]; }   // added/changed by me; if remote deleted unchanged -> gone
+      else if (inR) { if (!inB || !jsonEq(remote[k], b[k])) out[k] = remote[k]; }
+    });
+    return out;
+  }
+  return local;
+}
+function mergePayload(base, local, remote) {
+  if (!remote) return local;
+  return mergeValue(base || {}, local, remote);
+}
+
 function App({
-  user
+  user,
+  fid
 }) {
-  const [data, setData] = useState(loadData());
+  const familyDoc = useMemo(() => db.collection("families").doc(fid), [fid]);
+  const [data, setData] = useState(() => loadData(fid));
   const [cloudReady, setCloudReady] = useState(false);
   const [lastSync, setLastSync] = useState(null);
   const [syncStatus, setSyncStatus] = useState("saved");
-  const [tab, setTab] = useState("dashboard");
+  const [tabRaw, setTab] = useState("dashboard");
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("ghar-finance-theme") || "dark"; } catch(e) { return "dark"; } });
   useEffect(() => { try { localStorage.setItem("ghar-finance-theme", theme); } catch(e) {} }, [theme]);
   const [toast, setToast] = useState(null);
   const fileRef = useRef(null);
   const skipNextWrite = useRef(false);
-  const isAdmin = (data.adminEmails || []).includes(user.email);
+  const baseRef = useRef(null);   // last version known to be in the cloud (for safe merging)
+  const dirtyRef = useRef(false);  // I have edits not yet saved
+  const dataRef = useRef(null);
+  dataRef.current = data;
+  const isAdmin = adminsOf(data).includes(lowerEmail(user.email));
+  // Family members (non-admins) get a small, simple set of screens unless the admin allows the full app.
+  const myPerms = permsFor(data, user.email, isAdmin);
+  const familyLimited = !isAdmin && !myPerms.full;
+  const FAMILY_TABS = ["simple", ...(myPerms.udhaar ? ["udhaar"] : []), ...(myPerms.search ? ["search"] : [])];
+  const tab = familyLimited && !FAMILY_TABS.includes(tabRaw) ? "simple" : tabRaw;
   const claimAdmin = () => setData(d => ({
     ...d,
     adminEmails: [...(d.adminEmails || []), user.email]
@@ -1067,23 +1369,35 @@ function App({
 
   // Realtime subscription: any family member's change appears here automatically
   useEffect(() => {
-    const unsub = FAMILY_DOC.onSnapshot(snap => {
+    const unsub = familyDoc.onSnapshot(snap => {
+      const myEmail = lowerEmail(user.email);
       if (snap.exists) {
         const remote = snap.data();
-        skipNextWrite.current = true;
-        setData(hydrateData(remote.payload));
+        const incoming = hydrateData(remote.payload);
+        if (dirtyRef.current && baseRef.current && dataRef.current) {
+          // I have unsaved edits while someone else's change arrived -> combine, don't overwrite
+          setData(mergePayload(baseRef.current, dataRef.current, incoming));
+        } else {
+          skipNextWrite.current = true;
+          setData(incoming);
+        }
+        baseRef.current = incoming;
         setLastSync(remote.updatedBy ? `${remote.updatedBy} · ${new Date(remote.updatedAt?.toDate ? remote.updatedAt.toDate() : Date.now()).toLocaleString()}` : null);
-      } else {
-        // First person to ever open the app becomes the Admin.
-        const seed = {
-          ...defaultState(),
-          adminEmails: [user.email]
-        };
-        FAMILY_DOC.set({
+        // Older documents have no member list yet. The admin adds it once, so security rules can protect the data.
+        if (!remote.members && adminsOf(remote.payload).includes(myEmail)) {
+          familyDoc.set({ members: membersOf(remote.payload), admins: adminsOf(remote.payload) }, { merge: true }).catch(e => console.error(e));
+        }
+      } else if (!snap.metadata.fromCache) {
+        // First person to open a brand-new household becomes its Admin. New households start empty.
+        // (Only when the server confirmed the document is missing, never because of an empty offline cache.)
+        const seed = fid === "main" ? { ...defaultState(), adminEmails: [user.email] } : blankState(user.email);
+        familyDoc.set({
           payload: seed,
+          members: membersOf(seed),
+          admins: adminsOf(seed),
           updatedBy: user.email,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        }).catch(e => console.error(e));
       }
       setCloudReady(true);
     }, err => {
@@ -1102,14 +1416,34 @@ function App({
       return;
     }
     setSyncStatus("saving");
+    dirtyRef.current = true;
     const t = setTimeout(() => {
-      FAMILY_DOC.set({
-        payload: data,
-        updatedBy: user.email,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(() => setSyncStatus("saved")).catch(e => { console.error(e); setSyncStatus("error"); });
+      const meta = { updatedBy: user.email, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      const plainWrite = payload => isAdmin
+        ? familyDoc.set({ payload, members: membersOf(payload), admins: adminsOf(payload), ...meta }, { merge: true })
+        : familyDoc.update({ payload, ...meta });
+      let finalPayload = data;
+      // Read-merge-write inside a transaction: if another family member saved meanwhile, their entries are kept.
+      familyDoc.firestore.runTransaction(async tx => {
+        const snap = await tx.get(familyDoc);
+        const merged = snap.exists ? mergePayload(baseRef.current, data, hydrateData(snap.data().payload)) : data;
+        finalPayload = merged;
+        if (isAdmin) tx.set(familyDoc, { payload: merged, members: membersOf(merged), admins: adminsOf(merged), ...meta }, { merge: true });
+        else tx.update(familyDoc, { payload: merged, ...meta });
+      }).catch(e => {
+        // Offline: queue the plain write so nothing is lost; it syncs when the internet returns.
+        if (e && (e.code === "unavailable" || e.code === "failed-precondition" || /offline|network/i.test(e.message || ""))) { finalPayload = data; return plainWrite(data); }
+        throw e;
+      }).then(() => {
+        baseRef.current = finalPayload;
+        if (!jsonEq(finalPayload, dataRef.current)) {
+          if (jsonEq(dataRef.current, data)) { skipNextWrite.current = true; setData(finalPayload); }
+        }
+        if (jsonEq(dataRef.current, data) || jsonEq(dataRef.current, finalPayload)) dirtyRef.current = false;
+        setSyncStatus("saved");
+      }).catch(e => { console.error(e); setSyncStatus("error"); });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem(cacheKeyFor(fid), JSON.stringify(data));
       } catch (e) {}
     }, 500);
     return () => clearTimeout(t);
@@ -1163,7 +1497,8 @@ function App({
     }
     localStorage.setItem("ghar-finance-last-ping", todayKey);
   }, [reminders]);
-  const NAV = [["dashboard", "Dashboard", "🏠"], ["rent", "Rent Tracker", "🏢"], ["income", "Income Entry", "💰"], ["recurring", "Recurring Expenses", "🔁"], ["expenses", "Expense Entry", "🧾"], ["search", "Search", "🔍"], ["monthly", "Monthly Report", "📅"], ["halfyearly", "Half-Yearly Report", "📆"], ["yearly", "Yearly Report", "📊"], ["goals", "Savings Goals", "🎯"], ["cashbank", "Cash & Bank", "🏦"], ["zakat", "Zakat Calculator", "🕌"], ["networth", "Net Worth", "💎"], ["trading", "Trading Account", "📈"], ["loans", "Loans", "📆"], ["udhaar", "Udhaar", "🤝"], ["whatif", "What-If Simulator", "🔮"], ["tax", "Tax Estimate", "🧮"], ["analytics", "Analytics", "📊"], ["backup", "Backup", "☁️"], ["print", "Printable Report", "🖨️"], ["instructions", "Instructions", "📘"]];
+  const NAV_ALL = [["simple", "Aasan Mode", "✨"], ["dashboard", "Dashboard", "🏠"], ["rent", "Rent Tracker", "🏢"], ["income", "Income Entry", "💰"], ["recurring", "Recurring Expenses", "🔁"], ["expenses", "Expense Entry", "🧾"], ["search", "Search", "🔍"], ["monthly", "Monthly Report", "📅"], ["halfyearly", "Half-Yearly Report", "📆"], ["yearly", "Yearly Report", "📊"], ["goals", "Savings Goals", "🎯"], ["cashbank", "Cash & Bank", "🏦"], ["zakat", "Zakat Calculator", "🕌"], ["networth", "Net Worth", "💎"], ["trading", "Trading Account", "📈"], ["loans", "Loans", "📆"], ["udhaar", "Udhaar", "🤝"], ["whatif", "What-If Simulator", "🔮"], ["tax", "Tax Estimate", "🧮"], ["analytics", "Analytics", "📊"], ["backup", "Backup", "☁️"], ["print", "Printable Report", "🖨️"], ["instructions", "Instructions", "📘"]];
+  const NAV = familyLimited ? NAV_ALL.filter(n => FAMILY_TABS.includes(n[0])) : NAV_ALL;
   const handleImport = async file => {
     try {
       const buf = await file.arrayBuffer();
@@ -1387,129 +1722,40 @@ function App({
       handleDownloadBackup();
     }
   };
-  const Sidebar = ({
-    onNavigate
-  }) => /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexDirection: "column",
-      height: "100%"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      padding: "22px 20px",
-      display: "flex",
-      alignItems: "center",
-      gap: 12,
-      borderBottom: "1px solid #1e293b"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 38,
-      height: 38,
-      borderRadius: 10,
-      background: "#2563eb",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: 800
-    }
-  }, "GF"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontWeight: 800,
-      fontSize: 13,
-      letterSpacing: .5
-    }
-  }, "GHAR FINANCE"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "#94a3b8"
-    }
-  }, "Family Budget System"))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1,
-      overflowY: "auto",
-      padding: "10px 0"
-    }
-  }, NAV.map(([id, label, icon]) => /*#__PURE__*/React.createElement("div", {
-    key: id,
-    onClick: () => {
-      setTab(id);
-      onNavigate && onNavigate();
-    },
-    style: {
-      padding: "11px 20px",
-      fontSize: 13.5,
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-      gap: 10,
-      color: tab === id ? "#60a5fa" : "#cbd5e1",
-      background: tab === id ? "rgba(37,99,235,.12)" : "transparent",
-      borderRight: tab === id ? "3px solid #3b82f6" : "3px solid transparent"
-    }
-  }, /*#__PURE__*/React.createElement("span", null, icon), label))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      padding: "10px 16px",
-      borderTop: "1px solid #1e293b",
-      fontSize: 10.5,
-      color: "#64748b"
-    }
-  }, !cloudReady ? "☁ Connecting..." : syncStatus === "saving" ? "⏳ Saving..." : syncStatus === "error" ? "⚠️ Sync error - offline?" : lastSync ? `✓ Saved · ${lastSync}` : "✓ Saved"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      padding: "0 16px 16px",
-      display: "flex",
-      flexDirection: "column",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement(Btn, {
-    kind: "ghost",
-    style: {
-      width: "100%",
-      justifyContent: "center"
-    },
-    onClick: () => setTheme(t => t === "dark" ? "light" : "dark")
-  }, theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode"), /*#__PURE__*/React.createElement(Btn, {
-    kind: "ghost",
-    style: {
-      width: "100%",
-      justifyContent: "center"
-    },
-    onClick: () => fileRef.current?.click()
-  }, "⬆ Import Excel"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: "8px 2px"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 11.5,
-      color: "#94a3b8",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-      maxWidth: 120
-    }
-  }, "👤 ", user.email), isAdmin && /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 9.5,
-      fontWeight: 700,
-      color: "#D4AF37",
-      background: "rgba(212,175,55,.12)",
-      padding: "2px 6px",
-      borderRadius: 6
-    }
-  }, "ADMIN"), /*#__PURE__*/React.createElement("span", {
-    onClick: () => auth.signOut(),
-    style: {
-      fontSize: 11.5,
-      color: "#f87171",
-      cursor: "pointer",
-      fontWeight: 700
-    }
-  }, "Logout"))));
+  const Sidebar = ({ onNavigate }) => {
+    const h = React.createElement;
+    const present = new Set(NAV.map(n => n[0]));
+    const byId = Object.fromEntries(NAV.map(n => [n[0], n]));
+    const groups = NAV_GROUPS.map(([g, ids]) => [g, ids.filter(i => present.has(i))]).filter(([, ids]) => ids.length);
+    const syncTxt = !cloudReady ? "Connecting..." : syncStatus === "saving" ? "Saving..." : syncStatus === "error" ? "Sync error (offline?)" : "Saved";
+    const syncColor = !cloudReady || syncStatus === "saving" ? "#f59e0b" : syncStatus === "error" ? "#ef4444" : "#22c55e";
+    const initial = String(user.email || "?").charAt(0).toUpperCase();
+    return h("div", { style: { display: "flex", flexDirection: "column", height: "100%" } },
+      h("div", { style: { padding: "22px 20px 16px", display: "flex", alignItems: "center", gap: 12 } },
+        h(Logo, { size: 42 }),
+        h("div", null,
+          h("div", { style: { fontWeight: 800, fontSize: 15, letterSpacing: "-0.01em" } }, "Ghar Finance"),
+          h("div", { style: { fontSize: 11.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 6, marginTop: 2 } },
+            h("span", { style: { width: 7, height: 7, borderRadius: 7, background: syncColor, display: "inline-block" } }), syncTxt))),
+      h("div", { style: { flex: 1, overflowY: "auto", padding: "4px 12px 12px" } },
+        groups.map(([g, ids]) => h("div", { key: g, style: { marginBottom: 14 } },
+          h("div", { style: { fontSize: 10.5, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "var(--muted2)", padding: "8px 10px 6px" } }, g),
+          ids.map(id => { const [, label] = byId[id]; const on = tab === id; return h("div", {
+            key: id, className: "gf-nav" + (on ? " on" : ""), role: "button",
+            onClick: () => { setTab(id); onNavigate && onNavigate(); },
+            style: { padding: "9px 10px", fontSize: 13.5, fontWeight: on ? 700 : 500, cursor: "pointer", display: "flex", alignItems: "center", gap: 11, borderRadius: 10, color: on ? "var(--accent)" : "var(--text-soft)", background: on ? "var(--accent-soft)" : "transparent", marginBottom: 2 }
+          }, h(Icon, { name: NAV_ICON[id] || "grid", size: 18 }), label); }))) ),
+      h("div", { style: { padding: 12, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 8 } },
+        h("div", { style: { display: "flex", gap: 8 } },
+          h(Btn, { kind: "ghost", style: { flex: 1, justifyContent: "center", padding: "8px 10px" }, onClick: () => setTheme(t => t === "dark" ? "light" : "dark") }, h(Icon, { name: theme === "dark" ? "sun" : "moon", size: 15 }), theme === "dark" ? "Light" : "Dark"),
+          h(Btn, { kind: "ghost", style: { flex: 1, justifyContent: "center", padding: "8px 10px" }, onClick: () => fileRef.current?.click() }, h(Icon, { name: "upload", size: 15 }), "Import")),
+        h("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 6px 2px" } },
+          h("div", { style: { width: 32, height: 32, borderRadius: 32, background: "var(--accent-soft)", color: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 13 } }, initial),
+          h("div", { style: { flex: 1, minWidth: 0 } },
+            h("div", { style: { fontSize: 12, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, user.email),
+            h("div", { style: { fontSize: 10.5, color: isAdmin ? "#D4AF37" : "var(--muted)", fontWeight: 700, letterSpacing: .5 } }, isAdmin ? "ADMIN" : "MEMBER")),
+          h("div", { onClick: () => auth.signOut(), title: "Logout", role: "button", style: { cursor: "pointer", color: "var(--muted)", padding: 6, borderRadius: 8, display: "flex" }, className: "gf-nav" }, h(Icon, { name: "logout", size: 17 })))));
+  };
   return /*#__PURE__*/React.createElement("div", {
     className: theme === "light" ? "theme-light" : "",
     style: {
@@ -1523,7 +1769,7 @@ function App({
     style: {
       width: 260,
       flexShrink: 0,
-      background: "var(--card)",
+      background: "var(--sidebar)",
       borderRight: "1px solid var(--border)",
       position: "sticky",
       top: 0,
@@ -1539,7 +1785,9 @@ function App({
       left: 0,
       right: 0,
       zIndex: 30,
-      background: "var(--card)",
+      background: "var(--glass)",
+      backdropFilter: "saturate(180%) blur(14px)",
+      WebkitBackdropFilter: "saturate(180%) blur(14px)",
       borderBottom: "1px solid var(--border)",
       padding: "12px 16px",
       alignItems: "center",
@@ -1551,30 +1799,18 @@ function App({
       alignItems: "center",
       gap: 8
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 30,
-      height: 30,
-      borderRadius: 8,
-      background: "#2563eb",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: 800,
-      fontSize: 12
-    }
-  }, "GF"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(Logo, { size: 34 }), /*#__PURE__*/React.createElement("span", {
     style: {
       fontWeight: 800,
-      fontSize: 13
+      fontSize: 15,
+      letterSpacing: "-0.01em"
     }
-  }, "GHAR FINANCE")), /*#__PURE__*/React.createElement("div", {
+  }, "Ghar Finance")), /*#__PURE__*/React.createElement("div", {
     onClick: () => setNavOpen(true),
     style: {
-      fontSize: 22,
-      cursor: "pointer"
+      cursor: "pointer", display: "flex", padding: 6
     }
-  }, "☰")), navOpen && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Icon, { name: "menu", size: 24 }))), navOpen && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
       inset: 0,
@@ -1590,33 +1826,18 @@ function App({
   }, /*#__PURE__*/React.createElement("div", {
     onClick: () => setNavOpen(false),
     style: {
-      fontSize: 24,
-      cursor: "pointer"
+      cursor: "pointer", display: "flex", padding: 6
     }
-  }, "✕")), /*#__PURE__*/React.createElement(Sidebar, {
+  }, /*#__PURE__*/React.createElement(Icon, { name: "close", size: 24 }))), /*#__PURE__*/React.createElement(Sidebar, {
     onNavigate: () => setNavOpen(false)
-  })), window.innerWidth < 768 && /*#__PURE__*/React.createElement("div", {
-    className: "no-print",
-    style: {
-      position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 30,
-      background: "var(--card)", borderTop: "1px solid var(--border)",
-      display: "flex", justifyContent: "space-around", padding: "8px 4px",
-      paddingBottom: "calc(8px + env(safe-area-inset-bottom))"
-    }
-  }, [["dashboard","🏠","Home"], ["expenses","🧾","Expense"], ["search","🔍","Search"], ["monthly","📅","Report"]].map(([id, icon, label]) => /*#__PURE__*/React.createElement("div", {
-    key: id,
-    onClick: () => setTab(id),
-    style: {
-      display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-      color: tab === id ? "#60a5fa" : "#94a3b8", cursor: "pointer", fontSize: 10, flex: 1
-    }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 18 } }, icon), label)), /*#__PURE__*/React.createElement("div", {
-    onClick: () => setNavOpen(true),
-    style: {
-      display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-      color: "#94a3b8", cursor: "pointer", fontSize: 10, flex: 1
-    }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 18 } }, "☰"), "More")), /*#__PURE__*/React.createElement("input", {
+  })), window.innerWidth < 768 && (() => { const h = React.createElement;
+    const items = familyLimited ? FAMILY_TABS.map(t => t === "simple" ? ["simple", "sparkle", "Home"] : t === "udhaar" ? ["udhaar", "handshake", "Udhaar"] : ["search", "search", "Search"]) : [["dashboard", "grid", "Home"], ["expenses", "receipt", "Expense"], ["search", "search", "Search"], ["monthly", "calendar", "Report"]];
+    const cell = (on, onClick, icon, label, key) => h("div", { key, onClick, role: "button", style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, color: on ? "var(--accent)" : "var(--muted)", cursor: "pointer", fontSize: 10.5, fontWeight: on ? 700 : 500, flex: 1, padding: "4px 0", position: "relative" } },
+      on && h("div", { style: { position: "absolute", top: -9, width: 24, height: 3, borderRadius: 3, background: "var(--accent)" } }),
+      h(Icon, { name: icon, size: 22, stroke: on ? 2.1 : 1.7 }), label);
+    return h("div", { className: "no-print", style: { position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 30, background: "var(--glass)", backdropFilter: "saturate(180%) blur(14px)", WebkitBackdropFilter: "saturate(180%) blur(14px)", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-around", padding: "10px 6px", paddingBottom: "calc(8px + env(safe-area-inset-bottom))" } },
+      items.map(([id, icon, label]) => cell(tab === id, () => setTab(id), icon, label, id)),
+      !familyLimited && cell(false, () => setNavOpen(true), "menu", "More", "more")); })(), /*#__PURE__*/React.createElement("input", {
     ref: fileRef,
     type: "file",
     accept: ".xlsx,.xls",
@@ -1701,6 +1922,14 @@ function App({
     data: data,
     setData: setData,
     isAdmin: isAdmin
+  }), tab === "simple" && /*#__PURE__*/React.createElement(SimpleHome, {
+    data: data,
+    setData: setData,
+    cashBank: cashBank,
+    isAdmin: isAdmin,
+    perms: myPerms,
+    setTab: setTab,
+    showToast: showToast
   }), tab === "udhaar" && /*#__PURE__*/React.createElement(UdhaarTracker, {
     data: data,
     setData: setData
@@ -1770,7 +1999,9 @@ function Dashboard({
     gap: 10,
     marginBottom: 14
   };
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(SectionTitle, {
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: { borderRadius: 22, padding: "22px 24px", marginBottom: 18, color: "#fff", position: "relative", overflow: "hidden", background: "linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#0ea5e9 100%)", boxShadow: "0 14px 34px rgba(37,99,235,.28)" }
+  }, /*#__PURE__*/React.createElement("div", { style: { position: "absolute", right: -40, top: -40, width: 180, height: 180, borderRadius: 180, background: "rgba(255,255,255,.08)" } }), /*#__PURE__*/React.createElement("div", { style: { position: "absolute", right: 40, bottom: -70, width: 140, height: 140, borderRadius: 140, background: "rgba(255,255,255,.06)" } }), /*#__PURE__*/React.createElement("div", { style: { fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", opacity: .8, position: "relative" } }, "Kul paisa (Cash + Bank)"), /*#__PURE__*/React.createElement("div", { className: "gf-num", style: { fontSize: 36, fontWeight: 800, letterSpacing: "-0.03em", marginTop: 6, position: "relative" } }, fmt(Number(cashBank.cashInHand || 0) + Number(cashBank.bankBalance || 0))), /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap", position: "relative" } }, [["Cash", cashBank.cashInHand], ["Bank", cashBank.bankBalance]].map(([l, v]) => /*#__PURE__*/React.createElement("div", { key: l, style: { background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.18)", borderRadius: 12, padding: "8px 14px", backdropFilter: "blur(6px)" } }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10.5, opacity: .8, fontWeight: 600, letterSpacing: .6, textTransform: "uppercase" } }, l), /*#__PURE__*/React.createElement("div", { className: "gf-num", style: { fontSize: 16, fontWeight: 800, marginTop: 2 } }, fmt(v)))))), /*#__PURE__*/React.createElement(SectionTitle, {
     title: "Ghar ka Executive Dashboard",
     subtitle: "Live overview — sab sections se auto-updated (current year)"
   }), (!data.adminEmails || data.adminEmails.length === 0) && /*#__PURE__*/React.createElement(Card, {
@@ -1821,11 +2052,11 @@ function Dashboard({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#f1f5f9"
+      color: "var(--text)"
     }
   }, r.overdue ? "🔴" : "🟡", " ", r.label), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, fmt(r.amount), " · due ", r.dueDate, r.overdue ? " (overdue)" : ""))), /*#__PURE__*/React.createElement(Btn, {
     kind: "ghost",
@@ -1899,7 +2130,7 @@ function Dashboard({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Monthly Income (blue) vs Expense (red)"), /*#__PURE__*/React.createElement(BarChartSimple, {
     data: monthly.map(m => ({
@@ -1918,7 +2149,7 @@ function Dashboard({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Cumulative Profit / Loss Trend"), /*#__PURE__*/React.createElement(LineChartSimple, {
     data: monthly.map(m => ({
@@ -1934,7 +2165,7 @@ function Dashboard({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Yearly Expense Breakdown"), /*#__PURE__*/React.createElement(PieChartSimple, {
     data: pieExpense
@@ -1947,7 +2178,7 @@ function Dashboard({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Yearly Income Breakdown"), /*#__PURE__*/React.createElement(PieChartSimple, {
     data: pieIncome
@@ -2033,7 +2264,7 @@ function RentTracker({
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 13,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Year:"), /*#__PURE__*/React.createElement("select", {
     value: yearFilter,
@@ -2048,7 +2279,7 @@ function RentTracker({
   }, y))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 13,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginLeft: 8
     }
   }, "Month:"), /*#__PURE__*/React.createElement(Select, {
@@ -2074,7 +2305,7 @@ function RentTracker({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Tenants / Portions"), data.rentUnits.map(u => /*#__PURE__*/React.createElement("div", {
     key: u.id,
@@ -2118,19 +2349,19 @@ function RentTracker({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 130 }
-  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "#64748b" } }, "Move-in Date"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Move-in Date"), /*#__PURE__*/React.createElement(Input, {
     type: "date",
     value: u.moveInDate || "",
     onChange: e => updateUnitField(u.id, "moveInDate", e.target.value)
   })), /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 130 }
-  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "#64748b" } }, "Base Monthly Rent"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Base Monthly Rent"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: u.baseRent || "",
     onChange: e => updateUnitField(u.id, "baseRent", Number(e.target.value))
   })), /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 130 }
-  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "#64748b" } }, "Advance Amount Liya Hua"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Advance Amount Liya Hua"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: u.advanceAmount || "",
     onChange: e => updateUnitField(u.id, "advanceAmount", Number(e.target.value))
@@ -2163,15 +2394,15 @@ function RentTracker({
   }, "+ Add"))), /*#__PURE__*/React.createElement(Card, {
     style: { padding: 16, marginBottom: 16 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, fontSize: 13, marginBottom: 10, color: "#cbd5e1" }
+    style: { fontWeight: 700, fontSize: 13, marginBottom: 10, color: "var(--text-soft)" }
   }, "Tenant Info — Advance, Move-in Date, 10% Saalana Izafa"), data.rentUnits.filter(u => u.moveInDate || u.advanceAmount).map(u => {
     const exp = computeExpectedRent(u);
     return /*#__PURE__*/React.createElement("div", {
       key: u.id,
-      style: { marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid #1e293b", fontSize: 12.5, color: "#cbd5e1" }
-    }, /*#__PURE__*/React.createElement("div", { style: { fontWeight: 600, color: "#e2e8f0", marginBottom: 2 } }, u.name), u.moveInDate && /*#__PURE__*/React.createElement("div", null, "📅 Move-in: ", u.moveInDate), Number(u.advanceAmount || 0) > 0 && /*#__PURE__*/React.createElement("div", null, "💵 Advance liya hua: ", fmt(u.advanceAmount)), exp && /*#__PURE__*/React.createElement("div", null, "📈 Current expected rent (10% izafa ke sath): ", /*#__PURE__*/React.createElement("b", null, fmt(exp.expectedRent)), " — agla izafa: ", exp.nextIncreaseDate.toISOString().slice(0, 10)));
+      style: { marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid #1e293b", fontSize: 12.5, color: "var(--text-soft)" }
+    }, /*#__PURE__*/React.createElement("div", { style: { fontWeight: 600, color: "var(--text)", marginBottom: 2 } }, u.name), u.moveInDate && /*#__PURE__*/React.createElement("div", null, "📅 Move-in: ", u.moveInDate), Number(u.advanceAmount || 0) > 0 && /*#__PURE__*/React.createElement("div", null, "💵 Advance liya hua: ", fmt(u.advanceAmount)), exp && /*#__PURE__*/React.createElement("div", null, "📈 Current expected rent (10% izafa ke sath): ", /*#__PURE__*/React.createElement("b", null, fmt(exp.expectedRent)), " — agla izafa: ", exp.nextIncreaseDate.toISOString().slice(0, 10)));
   }), data.rentUnits.filter(u => u.moveInDate || u.advanceAmount).length === 0 && /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 12, color: "#64748b" }
+    style: { fontSize: 12, color: "var(--muted2)" }
   }, "Abhi kisi tenant ka Move-in Date/Advance set nahi — \"⚙ Manage Tenants\" se set karein.")), /*#__PURE__*/React.createElement(Card, {
     style: {
       overflowX: "auto"
@@ -2191,12 +2422,12 @@ function RentTracker({
     }, /*#__PURE__*/React.createElement(Td, {
       style: {
         fontWeight: 600,
-        color: "#e2e8f0"
+        color: "var(--text)"
       }
     }, u.name, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 10,
-        color: "#64748b"
+        color: "var(--muted2)"
       }
     }, u.type)), /*#__PURE__*/React.createElement(Td, null, /*#__PURE__*/React.createElement(Input, {
       type: "date",
@@ -2255,7 +2486,7 @@ function RentTracker({
   })))), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "\"Outstanding (all-time)\" har us purane mahine/saal ka baqaya jama karta hai jo abhi tak clear nahi hua — is se turant pata chal jata hai kisi ka purana pending tw nahi."));
@@ -2348,7 +2579,7 @@ function IncomeEntry({
       onClick: () => remove(e.id),
       style: {
         cursor: "pointer",
-        color: "#64748b"
+        color: "var(--muted2)"
       }
     }, "🗑")));
   })))), /*#__PURE__*/React.createElement("div", {
@@ -2458,7 +2689,7 @@ function RecurringExpenses({
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 13,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Year:"), /*#__PURE__*/React.createElement("select", {
     value: yearFilter,
@@ -2473,7 +2704,7 @@ function RecurringExpenses({
   }, y))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 13,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginLeft: 8
     }
   }, "Month:"), /*#__PURE__*/React.createElement("select", {
@@ -2502,7 +2733,7 @@ function RecurringExpenses({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Recurring Bill Categories"), data.recurringCategories.map(c => /*#__PURE__*/React.createElement("div", {
     key: c.id,
@@ -2614,7 +2845,7 @@ function RecurringExpenses({
   }, "+ Add")), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "Due day dalein (jaise 5 = har mahine ki 5 tareekh) taake us bill ka reminder bhi Dashboard pe aaye. Account/Consumer number aur Helpline yahan save karein — table me ℹ️ icon se nazar aayenge.")), /*#__PURE__*/React.createElement(Card, {
@@ -2633,12 +2864,12 @@ function RecurringExpenses({
     }, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement(Td, {
       style: {
         fontWeight: 600,
-        color: "#e2e8f0"
+        color: "var(--text)"
       }
     }, c.name, c.dueDay ? /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 10,
-        color: "#64748b"
+        color: "var(--muted2)"
       }
     }, " (due ", c.dueDay, ")") : null, hasVendorInfo(c) && /*#__PURE__*/React.createElement("span", {
       onClick: () => setExpandedInfo(expandedInfo === c.id ? null : c.id),
@@ -2671,7 +2902,7 @@ function RecurringExpenses({
   })))), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "Naya saal shuru hote hi upar se saal badal kar us saal ke amounts alag se dalein — pichle saal ka data mehfooz rehta hai."));
@@ -2696,7 +2927,7 @@ function EditableStringList({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, title), items.map((item, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
@@ -2980,7 +3211,7 @@ function ExpenseEntry({
     onClick: () => remove(e.id),
     style: {
       cursor: "pointer",
-      color: "#64748b"
+      color: "var(--muted2)"
     }
   }, "🗑")));
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(SectionTitle, {
@@ -3028,7 +3259,7 @@ function ExpenseEntry({
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Total Amount"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -3037,7 +3268,7 @@ function ExpenseEntry({
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Category"), /*#__PURE__*/React.createElement(Select, {
     options: data.expenseCategories,
@@ -3050,7 +3281,7 @@ function ExpenseEntry({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Description"), /*#__PURE__*/React.createElement(Input, {
     value: splitDesc,
@@ -3059,7 +3290,7 @@ function ExpenseEntry({
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 6
     }
   }, "Kin members mein split karna hai?"), /*#__PURE__*/React.createElement("div", {
@@ -3084,7 +3315,7 @@ function ExpenseEntry({
   }, m))), splitMembers.length > 0 && splitAmount && /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#cbd5e1",
+      color: "var(--text-soft)",
       marginBottom: 12
     }
   }, "Har member ka hissa: ", /*#__PURE__*/React.createElement("b", null, fmt(Math.round(shareAmount))), " (", splitMembers.length, " members)"), /*#__PURE__*/React.createElement("div", {
@@ -3121,7 +3352,7 @@ function ExpenseEntry({
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Amount"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -3133,7 +3364,7 @@ function ExpenseEntry({
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Category"), /*#__PURE__*/React.createElement(Select, {
     options: data.expenseCategories,
@@ -3145,7 +3376,7 @@ function ExpenseEntry({
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Family Member"), /*#__PURE__*/React.createElement(Select, {
     options: data.familyMembers,
@@ -3161,7 +3392,7 @@ function ExpenseEntry({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Description (jo suna gaya)"), /*#__PURE__*/React.createElement(Input, {
     value: voiceDraft.description,
@@ -3200,12 +3431,12 @@ function ExpenseEntry({
   }), /*#__PURE__*/React.createElement(Card, {
     style: { padding: 14 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, fontSize: 13, marginBottom: 8, color: "#cbd5e1" }
+    style: { fontWeight: 700, fontSize: 13, marginBottom: 8, color: "var(--text-soft)" }
   }, "Category Budgets (mahana limit)"), data.expenseCategories.map(cat => /*#__PURE__*/React.createElement("div", {
     key: cat,
     style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }
   }, /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 12.5, flex: 1, color: "#cbd5e1" }
+    style: { fontSize: 12.5, flex: 1, color: "var(--text-soft)" }
   }, cat), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     placeholder: "0 = off",
@@ -3215,7 +3446,7 @@ function ExpenseEntry({
   }))))), budgetStatus.length > 0 && /*#__PURE__*/React.createElement(Card, {
     style: { padding: 14, marginBottom: 16 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, fontSize: 13, marginBottom: 8, color: "#cbd5e1" }
+    style: { fontWeight: 700, fontSize: 13, marginBottom: 8, color: "var(--text-soft)" }
   }, "Is mahine ka Budget"), budgetStatus.map(b => /*#__PURE__*/React.createElement("div", {
     key: b.cat,
     style: { display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 4, color: b.over ? "#f87171" : "#cbd5e1" }
@@ -3223,7 +3454,7 @@ function ExpenseEntry({
     style: {
       padding: 24,
       textAlign: "center",
-      color: "#64748b",
+      color: "var(--muted2)",
       fontSize: 13
     }
   }, "Abhi koi expense entry nahi hai."), sortedKeys.map(k => {
@@ -3246,17 +3477,17 @@ function ExpenseEntry({
       style: {
         fontWeight: 700,
         fontSize: 13.5,
-        color: "#e2e8f0"
+        color: "var(--text)"
       }
     }, group.label), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12.5,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, group.items.length, " entries · ", /*#__PURE__*/React.createElement("span", {
       style: {
         fontWeight: 700,
-        color: "#f1f5f9"
+        color: "var(--text)"
       }
     }, fmt(total)))), /*#__PURE__*/React.createElement(Card, {
       style: {
@@ -3324,7 +3555,7 @@ function HalfYearly({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 10
     }
   }, r.label), [["Total Income", fmt(r.income)], ["Total Expense", fmt(r.expense)]].map(([l, v]) => /*#__PURE__*/React.createElement("div", {
@@ -3412,7 +3643,7 @@ function YearlyReport({
   }, yearly.profit >= 0 ? "PROFIT" : "LOSS"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Avg Monthly Income: ", fmt(yearly.avgIncome), " · Avg Monthly Expense: ", fmt(yearly.avgExpense)))), /*#__PURE__*/React.createElement(YearComparisonSection, { data: data }));
 }
@@ -3485,7 +3716,7 @@ function SavingsGoals({
       onClick: () => remove(g.id),
       style: {
         cursor: "pointer",
-        color: "#64748b"
+        color: "var(--muted2)"
       }
     }, "🗑")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3497,7 +3728,7 @@ function SavingsGoals({
     }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Target"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -3506,7 +3737,7 @@ function SavingsGoals({
     })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Saved"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -3532,7 +3763,7 @@ function SavingsGoals({
         display: "flex",
         justifyContent: "space-between",
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, /*#__PURE__*/React.createElement("span", null, progress.toFixed(0), "%"), /*#__PURE__*/React.createElement("span", null, "Remaining: ", fmt(remaining))));
   })), isAdmin && /*#__PURE__*/React.createElement("div", {
@@ -3569,11 +3800,11 @@ function UdhaarRow({ u, accounts, setData }) {
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 } },
       h("div", null,
         h("div", { style: { fontWeight: 800, fontSize: 15 } }, liya ? "📥 " : "📤 ", u.person),
-        h("div", { style: { fontSize: 11.5, color: "#94a3b8" } }, liya ? "Udhaar LIYA" : "Udhaar DIYA", " · ", u.date, " · ", u.cashBank, u.cashBank === "Bank" && accName(u.accountId) ? ` (${accName(u.accountId)})` : "", u.notes ? ` · ${u.notes}` : "")),
+        h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, liya ? "Udhaar LIYA" : "Udhaar DIYA", " · ", u.date, " · ", u.cashBank, u.cashBank === "Bank" && accName(u.accountId) ? ` (${accName(u.accountId)})` : "", u.notes ? ` · ${u.notes}` : "")),
       h("div", { style: { textAlign: "right" } },
         h("div", { style: { fontWeight: 800, color: remaining > 0 ? (liya ? "#ef4444" : "#22c55e") : "#94a3b8" } }, remaining > 0 ? fmt(remaining) : "Clear ✓"),
-        h("div", { style: { fontSize: 11, color: "#94a3b8" } }, "Total ", fmt(u.amount), " · Wapas ", fmt(paid)))),
-    (u.payments || []).map(p => h("div", { key: p.id, style: { display: "flex", justifyContent: "space-between", fontSize: 12, padding: "4px 0", color: "#cbd5e1" } },
+        h("div", { style: { fontSize: 11, color: "var(--muted)" } }, "Total ", fmt(u.amount), " · Wapas ", fmt(paid)))),
+    (u.payments || []).map(p => h("div", { key: p.id, style: { display: "flex", justifyContent: "space-between", fontSize: 12, padding: "4px 0", color: "var(--text-soft)" } },
       h("span", null, p.date, " — ", liya ? "Wapas diye" : "Wapas mile", " (", p.cashBank, p.cashBank === "Bank" && accName(p.accountId) ? ", " + accName(p.accountId) : "", ")"),
       h("span", null, fmt(p.amount), " ", h("span", { style: { cursor: "pointer", color: "#ef4444" }, onClick: () => delPay(p.id) }, "✕")))),
     remaining > 0 && h("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8, alignItems: "center" } },
@@ -3604,7 +3835,7 @@ function UdhaarTracker({ data, setData }) {
     setPerson(""); setAmount(""); setNotes("");
   };
   const sorted = [...list].sort((a, b) => (outstanding(b) > 0) - (outstanding(a) > 0) || new Date(b.date) - new Date(a.date));
-  const lbl = { fontSize: 11, color: "#94a3b8", marginBottom: 3 };
+  const lbl = { fontSize: 11, color: "var(--muted)", marginBottom: 3 };
   return h("div", null,
     h(SectionTitle, { title: "🤝 Udhaar Register", subtitle: "Kis se udhaar liya aur kis ko diya — Cash/Bank balance khud adjust hota hai, lekin ye income ya kharcha me nahi ginta." }),
     h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, marginBottom: 16 } },
@@ -3621,20 +3852,186 @@ function UdhaarTracker({ data, setData }) {
         cb === "Bank" && h("div", null, h("div", { style: lbl }, "Konsa Account"), h("select", { value: accId, onChange: e => setAccId(e.target.value), style: inputStyle }, accounts.map(a => h("option", { key: a.id, value: a.id }, a.name)))),
         h("div", null, h("div", { style: lbl }, "Note (optional)"), h("input", { value: notes, onChange: e => setNotes(e.target.value), placeholder: "jaise: wapas kab dena hai", style: inputStyle }))),
       h(Btn, { kind: "primary", onClick: add }, "+ Udhaar Record Karein")),
-    sorted.length === 0 ? h("div", { style: { color: "#94a3b8", fontSize: 13 } }, "Abhi koi udhaar entry nahi.") : sorted.map(u => h(UdhaarRow, { key: u.id, u, accounts, setData })));
+    sorted.length === 0 ? h("div", { style: { color: "var(--muted)", fontSize: 13 } }, "Abhi koi udhaar entry nahi.") : sorted.map(u => h(UdhaarRow, { key: u.id, u, accounts, setData })));
+}
+/* ============================== AASAN MODE (simple screen for family) ============================== */
+function BigChips({ options, value, onChange, color }) {
+  const h = React.createElement;
+  return h("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } }, options.map(o => {
+    const val = typeof o === "string" ? o : o.value;
+    const label = typeof o === "string" ? o : o.label;
+    const on = value === val;
+    return h("div", { key: val, onClick: () => onChange(on ? "" : val), style: { padding: "12px 16px", borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: "pointer", userSelect: "none", border: on ? `2px solid ${color || "#2563eb"}` : "2px solid var(--input-border)", background: on ? (color || "#2563eb") : "var(--card-alt)", color: on ? "#fff" : "var(--text)" } }, label);
+  }));
+}
+function MethodPicker({ cb, setCb, accId, setAccId, accounts }) {
+  const h = React.createElement;
+  return h("div", null,
+    h(BigChips, { options: [{ value: "Cash", label: "💵 Cash (haath se)" }, { value: "Bank", label: "🏦 Bank" }], value: cb, onChange: v => { setCb(v); if (v === "Bank" && accounts.length === 1) setAccId(accounts[0].id); } }),
+    cb === "Bank" && accounts.length > 1 && h("div", { style: { marginTop: 10 } },
+      h("div", { style: { fontSize: 12, color: "var(--muted)", marginBottom: 6 } }, "Konse account se?"),
+      h(BigChips, { options: accounts.map(a => ({ value: a.id, label: a.name })), value: accId, onChange: setAccId, color: "#0ea5e9" })));
+}
+function SimpleHome({ data, setData, cashBank, isAdmin, perms, setTab, showToast }) {
+  const h = React.createElement;
+  const accounts = data.bankAccounts || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const [screen, setScreen] = React.useState("home");
+  const [amount, setAmount] = React.useState("");
+  const [category, setCategory] = React.useState("");
+  const [member, setMember] = React.useState("");
+  const [cb, setCb] = React.useState("");
+  const [accId, setAccId] = React.useState("");
+  const [note, setNote] = React.useState("");
+  const [date, setDate] = React.useState(today);
+  const [showDate, setShowDate] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
+  const [unitId, setUnitId] = React.useState("");
+  const [uType, setUType] = React.useState("");
+  const [person, setPerson] = React.useState("");
+  const reset = () => { setAmount(""); setCategory(""); setMember(""); setCb(""); setAccId(""); setNote(""); setDate(today); setShowDate(false); setConfirming(false); setUnitId(""); setUType(""); setPerson(""); };
+  const goHome = () => { reset(); setScreen("home"); };
+  const amt = Number(amount);
+  const methodOk = cb === "Cash" || (cb === "Bank" && accId);
+  const card = { padding: 16, marginBottom: 14 };
+  const lbl = { fontSize: 13, color: "var(--muted)", margin: "14px 0 6px", fontWeight: 600 };
+  const bigInput = { ...inputStyle, fontSize: 26, fontWeight: 800, padding: 14, width: "100%", boxSizing: "border-box" };
+  const bigBtn = (text, onClick, kind, disabled) => h("div", { onClick: disabled ? undefined : onClick, style: { padding: 16, textAlign: "center", borderRadius: 14, fontSize: 17, fontWeight: 800, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.4 : 1, background: kind === "primary" ? "#16a34a" : "var(--card-alt)", color: kind === "primary" ? "#fff" : "var(--text)", border: kind === "primary" ? "none" : "1px solid var(--input-border)", marginTop: 12 } }, text);
+  const methodText = cb === "Bank" ? `Bank (${(accounts.find(a => a.id === accId) || {}).name || ""})` : "Cash";
+
+  const header = (title) => h("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14 } },
+    h("div", { onClick: goHome, style: { fontSize: 22, cursor: "pointer", padding: "4px 10px" } }, "←"),
+    h("div", { style: { fontSize: 20, fontWeight: 800 } }, title));
+
+  const saveExpense = () => {
+    setData(d => ({ ...d, expenses: [...d.expenses, { id: uid(), date, category, familyMember: member, description: note, amount: amt, cashBank: cb, accountId: cb === "Bank" ? accId : "", notes: "" }] }));
+    showToast("✓ Kharcha likh liya gaya");
+    goHome();
+  };
+  const saveRent = () => {
+    const unit = (data.rentUnits || []).find(u => u.id === unitId);
+    if (!unit) return;
+    const month = MONTHS[new Date().getMonth()];
+    const key = `${unit.id}|${CURRENT_YEAR}|${month}`;
+    const ex = data.rent[key] || {};
+    const exRec = Number(ex.received || 0);
+    if (exRec > 0 && (ex.cashBank !== cb || (cb === "Bank" && ex.accountId && ex.accountId !== accId))) {
+      alert(`Is mahine ka ${fmt(exRec)} pehle ${ex.cashBank || "?"} me likha hua hai. Alag tareeqe se aaya hua rent "Rent Tracker" me jaakar likhein.`);
+      setConfirming(false);
+      return;
+    }
+    const newRec = exRec + amt;
+    setData(d => ({ ...d, rent: { ...d.rent, [key]: { ...(d.rent[key] || {}), unit: unit.name, month, received: newRec, due: Math.max(Number((d.rent[key] || {}).due || 0), newRec), cashBank: cb, accountId: cb === "Bank" ? accId : "" } } }));
+    showToast("✓ Rent likh liya gaya");
+    goHome();
+  };
+  const saveUdhaar = () => {
+    setData(d => ({ ...d, udhaar: [...(d.udhaar || []), { id: uid(), type: uType, person: person.trim(), amount: amt, date: today, cashBank: cb, accountId: cb === "Bank" ? accId : "", notes: note, payments: [] }] }));
+    showToast("✓ Udhaar likh liya gaya");
+    goHome();
+  };
+  const confirmBox = (lines, onYes) => h(Card, { style: { ...card, border: "2px solid #f59e0b" } },
+    h("div", { style: { fontWeight: 800, fontSize: 16, marginBottom: 8 } }, "Ek baar check karein:"),
+    lines.map((l, i) => h("div", { key: i, style: { fontSize: 15, marginBottom: 4 } }, l)),
+    amt >= 20000 && h("div", { style: { color: "#f59e0b", fontWeight: 700, marginTop: 8 } }, "⚠️ Ye bari raqam hai — zeroes dobara dekh lein."),
+    bigBtn("✓ Haan, likh do", onYes, "primary"),
+    bigBtn("Nahi, wapas jao", () => setConfirming(false)));
+
+  // ---------- screens ----------
+  if (screen === "kharcha") {
+    const ok = amt > 0 && category && methodOk;
+    return h("div", { style: { padding: 16, maxWidth: 560, margin: "0 auto" } }, header("📝 Kharcha Likhein"),
+      h(Card, { style: card },
+        h("div", { style: { ...lbl, marginTop: 0 } }, "Kitne rupay?"),
+        h("input", { type: "number", inputMode: "numeric", placeholder: "0", value: amount, onChange: e => setAmount(e.target.value), style: bigInput }),
+        h("div", { style: lbl }, "Kis cheez ka kharcha?"),
+        h(BigChips, { options: data.expenseCategories || [], value: category, onChange: setCategory }),
+        h("div", { style: lbl }, "Kis ke liye? (zaroori nahi)"),
+        h(BigChips, { options: data.familyMembers || [], value: member, onChange: setMember, color: "#8b5cf6" }),
+        h("div", { style: lbl }, "Paise kahan se diye?"),
+        h(MethodPicker, { cb, setCb, accId, setAccId, accounts }),
+        h("div", { style: lbl }, "Kuch likhna ho? (zaroori nahi)"),
+        h("input", { value: note, onChange: e => setNote(e.target.value), placeholder: "jaise: dawai, sabzi", style: { ...inputStyle, width: "100%", boxSizing: "border-box", padding: 12 } }),
+        h("div", { style: { marginTop: 12, fontSize: 13, color: "var(--muted)" } }, "Tareekh: ", date === today ? "Aaj" : date, " ", h("span", { onClick: () => setShowDate(!showDate), style: { color: "#60a5fa", cursor: "pointer" } }, "(badlein)")),
+        showDate && h("input", { type: "date", value: date, onChange: e => setDate(e.target.value), style: { ...inputStyle, marginTop: 6 } })),
+      confirming ? confirmBox([`💰 ${fmt(amt)}`, `📂 ${category}`, member ? `👤 ${member}` : null, `💳 ${methodText}`, `📅 ${date === today ? "Aaj" : date}`].filter(Boolean), saveExpense)
+        : bigBtn(ok ? "Aage barhein →" : "Pehle amount, cheez aur Cash/Bank chunein", () => setConfirming(true), "primary", !ok));
+  }
+  if (screen === "rent") {
+    const units = data.rentUnits || [];
+    const month = MONTHS[new Date().getMonth()];
+    const key = unitId ? `${unitId}|${CURRENT_YEAR}|${month}` : "";
+    const ex = key ? (data.rent[key] || {}) : {};
+    const ok = unitId && amt > 0 && methodOk;
+    const unit = units.find(u => u.id === unitId);
+    return h("div", { style: { padding: 16, maxWidth: 560, margin: "0 auto" } }, header("💰 Rent Mila"),
+      h(Card, { style: card },
+        h("div", { style: { ...lbl, marginTop: 0 } }, "Kis ka rent aaya? (", month, " ", CURRENT_YEAR, ")"),
+        h(BigChips, { options: units.map(u => ({ value: u.id, label: u.name })), value: unitId, onChange: setUnitId, color: "#16a34a" }),
+        unitId && h("div", { style: { fontSize: 13, color: "var(--muted)", marginTop: 8 } }, "Is mahine: Rent ", fmt(ex.due || 0), " · Mil chuka ", fmt(ex.received || 0), " · Baqaya ", fmt(Math.max(0, Number(ex.due || 0) - Number(ex.received || 0)))),
+        h("div", { style: lbl }, "Kitne rupay aaye?"),
+        h("input", { type: "number", inputMode: "numeric", placeholder: "0", value: amount, onChange: e => setAmount(e.target.value), style: bigInput }),
+        h("div", { style: lbl }, "Paise kahan aaye?"),
+        h(MethodPicker, { cb, setCb, accId, setAccId, accounts })),
+      confirming ? confirmBox([`🏠 ${unit ? unit.name : ""}`, `💰 ${fmt(amt)}`, `💳 ${methodText}`], saveRent)
+        : bigBtn(ok ? "Aage barhein →" : "Pehle kiraye-daar, amount aur Cash/Bank chunein", () => setConfirming(true), "primary", !ok));
+  }
+  if (screen === "udhaar") {
+    const ok = uType && person.trim() && amt > 0 && methodOk;
+    return h("div", { style: { padding: 16, maxWidth: 560, margin: "0 auto" } }, header("🤝 Udhaar Likhein"),
+      h(Card, { style: card },
+        h("div", { style: { ...lbl, marginTop: 0 } }, "Kya hua?"),
+        h(BigChips, { options: [{ value: "liya", label: "📥 Kisi se udhaar LIYA" }, { value: "diya", label: "📤 Kisi ko udhaar DIYA" }], value: uType, onChange: setUType, color: "#ef4444" }),
+        h("div", { style: lbl }, "Kis ka naam?"),
+        h("input", { value: person, onChange: e => setPerson(e.target.value), placeholder: "Naam", style: { ...inputStyle, width: "100%", boxSizing: "border-box", padding: 12, fontSize: 17 } }),
+        h("div", { style: lbl }, "Kitne rupay?"),
+        h("input", { type: "number", inputMode: "numeric", placeholder: "0", value: amount, onChange: e => setAmount(e.target.value), style: bigInput }),
+        h("div", { style: lbl }, "Paise kahan se / kahan aaye?"),
+        h(MethodPicker, { cb, setCb, accId, setAccId, accounts }),
+        h("div", { style: lbl }, "Kuch likhna ho? (zaroori nahi)"),
+        h("input", { value: note, onChange: e => setNote(e.target.value), placeholder: "jaise: wapas kab dena hai", style: { ...inputStyle, width: "100%", boxSizing: "border-box", padding: 12 } })),
+      confirming ? confirmBox([uType === "liya" ? `📥 ${person} se udhaar LIYA` : `📤 ${person} ko udhaar DIYA`, `💰 ${fmt(amt)}`, `💳 ${methodText}`], saveUdhaar)
+        : bigBtn(ok ? "Aage barhein →" : "Pehle sab cheezein chunein", () => setConfirming(true), "primary", !ok),
+      h("div", { onClick: () => setTab("udhaar"), style: { textAlign: "center", color: "#60a5fa", cursor: "pointer", marginTop: 16, fontSize: 14 } }, "Pichli udhaar dekhein / wapsi likhein"));
+  }
+
+  // ---------- home ----------
+  const P = perms || PERM_PRESETS.helper;
+  const recent = [...data.expenses].slice(-5).reverse();
+  const delExp = e => { if (window.confirm(`${fmt(e.amount)} ka ${e.category} wala kharcha delete kar dein?`)) setData(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== e.id) })); };
+  const tile = (key, icon, text, onClick, color) => h("div", { key, onClick, className: "gf-btn", role: "button", style: { padding: "18px 14px", borderRadius: 18, cursor: "pointer", background: "var(--card)", border: "1px solid var(--border)", boxShadow: "var(--shadow)", color: "var(--text)", fontWeight: 700, fontSize: 14.5, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14, minHeight: 112 } },
+    h("div", { style: { width: 46, height: 46, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", background: `linear-gradient(135deg, ${color}, ${color}cc)`, boxShadow: `0 8px 18px ${color}55` } }, h(Icon, { name: icon, size: 24, stroke: 2 })), text);
+  const go = to => () => { reset(); setScreen(to); };
+  const tiles = [
+    P.kharcha && tile("k", "receipt", "Kharcha Likhein", go("kharcha"), "#ef4466"),
+    P.rent && tile("r", "building", "Rent Mila", go("rent"), "#10b981"),
+    P.udhaar && tile("u", "handshake", "Udhaar", go("udhaar"), "#8b5cf6"),
+    P.search && tile("s", "search", "Purani entry dhoondein", () => setTab("search"), "#0ea5e9")
+  ].filter(Boolean);
+  return h("div", { style: { padding: 16, maxWidth: 560, margin: "0 auto" } },
+    P.balance && h("div", { style: { borderRadius: 22, padding: "20px 22px", marginBottom: 16, color: "#fff", position: "relative", overflow: "hidden", background: "linear-gradient(135deg,#4f46e5 0%,#2563eb 55%,#06b6d4 100%)", boxShadow: "0 14px 34px rgba(79,70,229,.3)" } },
+      h("div", { style: { position: "absolute", right: -36, top: -36, width: 150, height: 150, borderRadius: 150, background: "rgba(255,255,255,.09)" } }),
+      h("div", { style: { fontSize: 11.5, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", opacity: .85, position: "relative" } }, "Kul paisa"),
+      h("div", { className: "gf-num", style: { fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em", marginTop: 4, position: "relative" } }, fmt(Number(cashBank.cashInHand || 0) + Number(cashBank.bankBalance || 0))),
+      h("div", { style: { display: "flex", gap: 10, marginTop: 14, position: "relative" } },
+        [["Cash", cashBank.cashInHand], ["Bank", cashBank.bankBalance]].map(([l, v]) => h("div", { key: l, style: { flex: 1, background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 14, padding: "10px 12px" } },
+          h("div", { style: { fontSize: 10.5, opacity: .85, fontWeight: 600, letterSpacing: .6, textTransform: "uppercase" } }, l),
+          h("div", { className: "gf-num", style: { fontSize: 17, fontWeight: 800, marginTop: 2 } }, fmt(v)))))),
+    tiles.length > 0 && h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 } }, tiles),
+    tiles.length === 0 && !P.balance && h(Card, { style: { padding: 16, color: "var(--muted)", fontSize: 14 } }, "Abhi aap ko koi ikhtiyar nahi diya gaya. Admin se baat karein."),
+    P.kharcha && h(Card, { style: { padding: 14 } },
+      h("div", { style: { fontWeight: 800, marginBottom: 8 } }, "Aakhri 5 kharche"),
+      recent.length === 0 ? h("div", { style: { color: "var(--muted)", fontSize: 13 } }, "Abhi koi kharcha nahi.") : recent.map(e => h("div", { key: e.id, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border)", fontSize: 14 } },
+        h("div", null, h("div", { style: { fontWeight: 700 } }, e.category), h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, e.date, " · ", e.cashBank || "—", e.description ? ` · ${e.description}` : "")),
+        h("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, h("span", { style: { fontWeight: 800 } }, fmt(e.amount)), h("span", { onClick: () => delExp(e), style: { color: "#ef4444", cursor: "pointer", fontSize: 18 } }, "✕"))))),
+    isAdmin && h(Card, { style: { padding: 14, marginTop: 14 } },
+      h(Btn, { onClick: () => setTab("dashboard") }, "📊 Poora app kholein")),
+    isAdmin && h(MembersCard, { data, setData }));
 }
 function BulkRealBalanceCard({ data, setData }) {
-  const guess = name => {
-    const n = String(name || "").toLowerCase();
-    if (n.includes("hbl")) return "131065";
-    if (n.includes("alfalah")) return "767";
-    if (n.includes("raqami")) return "160000";
-    if (n.includes("jazz")) return "1845";
-    return "";
-  };
   const [vals, setVals] = React.useState(() => {
-    const o = { __cash: "3000" };
-    (data.bankAccounts || []).forEach(a => { o[a.id] = guess(a.name); });
+    const o = { __cash: "" };
+    (data.bankAccounts || []).forEach(a => { o[a.id] = ""; });
     return o;
   });
   const balances = computeAccountBalances(data);
@@ -3660,14 +4057,26 @@ function BulkRealBalanceCard({ data, setData }) {
   const inp = { padding: 10, borderRadius: 8, width: 130, background: "var(--card-alt)", color: "var(--text)", border: "1px solid var(--input-border)" };
   return React.createElement(Card, { style: { padding: 16, marginBottom: 16, border: "1px solid #22c55e" } },
     React.createElement("div", { style: { fontWeight: 800, color: "#22c55e", marginBottom: 6 } }, "✅ Sab ek saath asli balance set karein"),
-    React.createElement("div", { style: { fontSize: 12.5, color: "#94a3b8", marginBottom: 10, lineHeight: 1.5 } }, "Neeche aaj ke asli balances pehle se bhare hain. Ghalat ho to badal dein, phir ek button dabayein."),
+    React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 } }, "Har account aur Cash ka aaj ka asli balance likhein (jo khali chhoda wo change nahi hoga), phir ek button dabayein."),
     (data.bankAccounts || []).map(a => React.createElement("div", { key: a.id, style: rowStyle },
-      React.createElement("span", { style: { minWidth: 150 } }, a.name, " ", React.createElement("span", { style: { color: "#64748b", fontSize: 11 } }, "(abhi ", fmt((balances.find(x => x.id === a.id) || {}).balance), ")")),
+      React.createElement("span", { style: { minWidth: 150 } }, a.name, " ", React.createElement("span", { style: { color: "var(--muted2)", fontSize: 11 } }, "(abhi ", fmt((balances.find(x => x.id === a.id) || {}).balance), ")")),
       React.createElement("input", { type: "number", value: vals[a.id] === undefined ? "" : vals[a.id], onChange: e => setVals({ ...vals, [a.id]: e.target.value }), style: inp }))),
     React.createElement("div", { style: rowStyle },
-      React.createElement("span", { style: { minWidth: 150 } }, "💵 Cash in Hand ", React.createElement("span", { style: { color: "#64748b", fontSize: 11 } }, "(abhi ", fmt(cb.cashInHand), ")")),
+      React.createElement("span", { style: { minWidth: 150 } }, "💵 Cash in Hand ", React.createElement("span", { style: { color: "var(--muted2)", fontSize: 11 } }, "(abhi ", fmt(cb.cashInHand), ")")),
       React.createElement("input", { type: "number", value: vals.__cash, onChange: e => setVals({ ...vals, __cash: e.target.value }), style: inp })),
     React.createElement(Btn, { kind: "primary", onClick: apply }, "Sab Set Karein"));
+}
+function HealthCard({ data }) {
+  const size = React.useMemo(() => { try { return JSON.stringify(data).length; } catch (e) { return 0; } }, [data]);
+  const kb = Math.round(size / 1024);
+  const blank = !(data.bankAccounts || []).length && !(data.expenses || []).length && !(data.udhaar || []).length;
+  const box = (color, title, lines) => React.createElement(Card, { style: { padding: 16, marginBottom: 16, border: "1px solid " + color } },
+    React.createElement("div", { style: { fontWeight: 800, color, marginBottom: 6 } }, title),
+    lines.map((l, i) => React.createElement("div", { key: i, style: { fontSize: 13, color: "var(--muted)", lineHeight: 1.6 } }, l)));
+  return React.createElement(React.Fragment, null,
+    blank && box("#3b82f6", "🚀 Shuru karne ke 4 qadam", ["1) Bank Accounts me apne accounts add karein.", "2) Har account ka aaj ka asli balance likhein (Sab ek saath asli balance).", "3) Cash ka asli amount likhein.", "4) Members card se ghar walon ko email se access dein."]),
+    size > 800 * 1024 && box("#ef4444", "⚠️ Data bohot bada ho gaya (" + kb + " KB)", ["Cloud ki hadd 1 MB hai. Excel backup download kar ke purani entries archive karein, warna save ruk sakta hai."]),
+    size > 600 * 1024 && size <= 800 * 1024 && box("#f59e0b", "ℹ️ Data " + kb + " KB hai", ["Hadd 1 MB hai. Kabhi kabhi Excel backup download kar lein."]));
 }
 function OrphanAccountCard({ data, setData }) {
   const ids = new Set((data.bankAccounts || []).map(a => a.id));
@@ -3694,7 +4103,7 @@ function OrphanAccountCard({ data, setData }) {
   };
   return React.createElement(Card, { style: { padding: 16, marginBottom: 16, border: "1px solid #ef4444" } },
     React.createElement("div", { style: { fontWeight: 800, color: "#ef4444", marginBottom: 6 } }, "⚠️ ", count, " Bank entries ka account delete ho chuka hai"),
-    React.createElement("div", { style: { fontSize: 12.5, color: "#94a3b8", marginBottom: 10, lineHeight: 1.5 } }, "Ye entries abhi kisi bhi account ke balance me count nahi hotin (Aaya: ", fmt(moneyIn), " · Gaya: ", fmt(moneyOut), "). Kisi account me assign kar dein, phir us account ka 'Opening Balance yaad nahi' wala Set Karein dobara dabayein."),
+    React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 } }, "Ye entries abhi kisi bhi account ke balance me count nahi hotin (Aaya: ", fmt(moneyIn), " · Gaya: ", fmt(moneyOut), "). Kisi account me assign kar dein, phir us account ka 'Opening Balance yaad nahi' wala Set Karein dobara dabayein."),
     React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
       React.createElement("select", { value: pick, onChange: e => setPick(e.target.value), style: { padding: 10, borderRadius: 8 } },
         React.createElement("option", { value: "" }, "Account chunein"),
@@ -3719,7 +4128,7 @@ function UntaggedMethodCard({ data, setData }) {
   const ask = method => { if (window.confirm(`${count} entries ko "${method}" mark kar dein?`)) assignAll(method); };
   return React.createElement(Card, { style: { padding: 16, marginBottom: 16, border: "1px solid #f59e0b" } },
     React.createElement("div", { style: { fontWeight: 800, color: "#f59e0b", marginBottom: 6 } }, "⚠️ ", count, " entries ka Cash/Bank tag khaali hai"),
-    React.createElement("div", { style: { fontSize: 12.5, color: "#94a3b8", marginBottom: 10, lineHeight: 1.5 } }, "In ki raqam na Cash me count ho rahi hai na Bank me, isi liye balance asli se alag dikh sakta hai. Income/Rent aaya hua: ", fmt(moneyIn), " · Kharcha: ", fmt(moneyOut), ". Neeche se ek saath mark karein, ya Income/Expense/Rent tab me ek ek karke."),
+    React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 } }, "In ki raqam na Cash me count ho rahi hai na Bank me, isi liye balance asli se alag dikh sakta hai. Income/Rent aaya hua: ", fmt(moneyIn), " · Kharcha: ", fmt(moneyOut), ". Neeche se ek saath mark karein, ya Income/Expense/Rent tab me ek ek karke."),
     React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
       React.createElement(Btn, { kind: "primary", onClick: () => ask("Cash") }, "Sab ko Cash mark karein"),
       React.createElement(Btn, { onClick: () => ask("Bank") }, "Sab ko Bank mark karein")));
@@ -3850,7 +4259,7 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Opening Cash Balance"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -3866,7 +4275,7 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Low Balance Alert Threshold (0 = off)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -3915,7 +4324,7 @@ function CashBankView({
   }, "💵"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Cash in Hand"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3936,7 +4345,7 @@ function CashBankView({
   }, "🏦"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Bank Balance (total)"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3948,10 +4357,10 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#4ade80" }
   }, "🛠 Opening Balance yaad nahi? Yahan se set karein"), /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 12, color: "#94a3b8", marginBottom: 12 }
+    style: { fontSize: 12, color: "var(--muted)", marginBottom: 12 }
   }, "Bas aaj ka ASAL (real) balance dalein — app khud opening balance calculate kar ke set kar dega, taake aaj ka number match ho jaye."), /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "#cbd5e1", minWidth: 110 } }, "💵 Cash in Hand:"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-soft)", minWidth: 110 } }, "💵 Cash in Hand:"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     placeholder: "Aaj ka asal cash",
     value: quickFixCash,
@@ -3960,13 +4369,13 @@ function CashBankView({
   }), /*#__PURE__*/React.createElement(Btn, { kind: "primary", onClick: applyQuickFixCash }, "Set Karein")), accountBalances.map(acc => /*#__PURE__*/React.createElement("div", {
     key: acc.id,
     style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "#cbd5e1", minWidth: 110 } }, "🏦 ", acc.name, ":"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-soft)", minWidth: 110 } }, "🏦 ", acc.name, ":"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     placeholder: "Aaj ka asal balance",
     value: quickFixAcc[acc.id] || "",
     onChange: e => setQuickFixAcc(q => ({ ...q, [acc.id]: e.target.value })),
     style: { width: 160 }
-  }), /*#__PURE__*/React.createElement(Btn, { kind: "primary", onClick: () => applyQuickFixAcc(acc) }, "Set Karein")))), React.createElement(BulkRealBalanceCard, { data: data, setData: setData }), React.createElement(UntaggedMethodCard, { data: data, setData: setData }), React.createElement(OrphanAccountCard, { data: data, setData: setData }), Number(data.lowBalanceThreshold || 0) > 0 && (cashBank.cashInHand < Number(data.lowBalanceThreshold) || cashBank.bankBalance < Number(data.lowBalanceThreshold)) && /*#__PURE__*/React.createElement(Card, {
+  }), /*#__PURE__*/React.createElement(Btn, { kind: "primary", onClick: () => applyQuickFixAcc(acc) }, "Set Karein")))), React.createElement(HealthCard, { data: data }), React.createElement(BulkRealBalanceCard, { data: data, setData: setData }), React.createElement(UntaggedMethodCard, { data: data, setData: setData }), React.createElement(OrphanAccountCard, { data: data, setData: setData }), Number(data.lowBalanceThreshold || 0) > 0 && (cashBank.cashInHand < Number(data.lowBalanceThreshold) || cashBank.bankBalance < Number(data.lowBalanceThreshold)) && /*#__PURE__*/React.createElement(Card, {
     style: {
       padding: 14,
       marginBottom: 16,
@@ -4001,7 +4410,7 @@ function CashBankView({
   }, "🏧 ATM Withdrawal / Cash Transfer"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 12
     }
   }, "Jab ATM se cash nikalein (Bank → Cash) ya cash bank me jama karwayein (Cash → Bank), yahan record karein — dono balances khud sahi ho jayenge."), /*#__PURE__*/React.createElement("div", {
@@ -4014,7 +4423,7 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Direction"), /*#__PURE__*/React.createElement("select", {
     value: xferDir,
@@ -4029,7 +4438,7 @@ function CashBankView({
   }, "Bank → Bank (account se account)"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Konsa Bank Account"), /*#__PURE__*/React.createElement("select", {
     value: xferAccId,
@@ -4041,7 +4450,7 @@ function CashBankView({
   }, a.name)))), xferDir === "bankToBank" && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Kis Account me"), /*#__PURE__*/React.createElement("select", {
     value: xferToAccId,
@@ -4055,7 +4464,7 @@ function CashBankView({
   }, a.name)))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Amount"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4064,7 +4473,7 @@ function CashBankView({
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Note (optional)"), /*#__PURE__*/React.createElement(Input, {
     value: xferNote,
@@ -4080,7 +4489,7 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 8
     }
   }, "Recent Transfers"), recentTransfers.map(t => /*#__PURE__*/React.createElement("div", {
@@ -4107,7 +4516,7 @@ function CashBankView({
     onClick: () => removeTransfer(t.id),
     style: {
       cursor: "pointer",
-      color: "#64748b"
+      color: "var(--muted2)"
     }
   }, "🗑")))))), /*#__PURE__*/React.createElement(Card, {
     style: {
@@ -4124,12 +4533,12 @@ function CashBankView({
     style: {
       fontWeight: 700,
       fontSize: 13,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Named Bank Accounts"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Total: ", fmt(accTotal))), accountBalances.map(a => /*#__PURE__*/React.createElement("div", {
     key: a.id,
@@ -4170,7 +4579,7 @@ function CashBankView({
       display: "flex",
       gap: 12,
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, /*#__PURE__*/React.createElement("span", null, "Opening: ", /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4190,7 +4599,7 @@ function CashBankView({
   }, "+ Naya account"), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "Balance ab khud calculate hota hai — Opening Balance + is account se tagged transactions. Income/Expense/Rent/Recurring entries me \"Bank\" select karke account bhi choose karein taake yahan sahi dikhe.")), isAdmin && unassignedCount > 0 && /*#__PURE__*/React.createElement(Card, {
@@ -4198,10 +4607,10 @@ function CashBankView({
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#fbbf24" }
   }, "⚠️ ", unassignedCount, " Bank entries bina account ke hain"), /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 12, color: "#94a3b8", marginBottom: 10 }
+    style: { fontSize: 12, color: "var(--muted)", marginBottom: 10 }
   }, "Yeh entries \"Bank\" tagged hain lekin koi specific account (HBL/Alfalah/etc.) select nahi kiya gaya — isi wajah se account balances asal se mismatch ho sakte hain. Agar yeh sab ek hi account ka paisa hai to neeche se ek dafa mein assign kar dein, warna har entry alag se neeche set karein."), /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "#cbd5e1" } }, "Sab ko is account mein assign karein:"), /*#__PURE__*/React.createElement(Select, {
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: "var(--text-soft)" } }, "Sab ko is account mein assign karein:"), /*#__PURE__*/React.createElement(Select, {
     options: (data.bankAccounts || []).map(a => a.name),
     value: "",
     onChange: e => {
@@ -4214,7 +4623,7 @@ function CashBankView({
   }, unassignedIncome.map(e => /*#__PURE__*/React.createElement("div", {
     key: "inc-" + e.id,
     style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12, marginBottom: 6 }
-  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "#cbd5e1" } }, "💰 ", e.source || "Income", " — ", e.date, " — ", fmt(e.received)), /*#__PURE__*/React.createElement(Select, {
+  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "var(--text-soft)" } }, "💰 ", e.source || "Income", " — ", e.date, " — ", fmt(e.received)), /*#__PURE__*/React.createElement(Select, {
     options: ["Select..."].concat((data.bankAccounts || []).map(a => a.name)),
     value: "Select...",
     onChange: ev => {
@@ -4225,7 +4634,7 @@ function CashBankView({
   }))), unassignedExpenses.map(e => /*#__PURE__*/React.createElement("div", {
     key: "exp-" + e.id,
     style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12, marginBottom: 6 }
-  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "#cbd5e1" } }, "🧾 ", e.description || e.category || "Expense", " — ", e.date, " — ", fmt(e.amount)), /*#__PURE__*/React.createElement(Select, {
+  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "var(--text-soft)" } }, "🧾 ", e.description || e.category || "Expense", " — ", e.date, " — ", fmt(e.amount)), /*#__PURE__*/React.createElement(Select, {
     options: ["Select..."].concat((data.bankAccounts || []).map(a => a.name)),
     value: "Select...",
     onChange: ev => {
@@ -4236,7 +4645,7 @@ function CashBankView({
   }))), unassignedRent.map(([key, r]) => /*#__PURE__*/React.createElement("div", {
     key: "rent-" + key,
     style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12, marginBottom: 6 }
-  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "#cbd5e1" } }, "🏢 ", r.unit || "Rent", " — ", r.month, " — ", fmt(r.received)), /*#__PURE__*/React.createElement(Select, {
+  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "var(--text-soft)" } }, "🏢 ", r.unit || "Rent", " — ", r.month, " — ", fmt(r.received)), /*#__PURE__*/React.createElement(Select, {
     options: ["Select..."].concat((data.bankAccounts || []).map(a => a.name)),
     value: "Select...",
     onChange: ev => {
@@ -4247,7 +4656,7 @@ function CashBankView({
   }))), unassignedRecurringCats.map(c => /*#__PURE__*/React.createElement("div", {
     key: "rec-" + c.id,
     style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12, marginBottom: 6 }
-  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "#cbd5e1" } }, "🔁 ", c.name, " (recurring bill category)"), /*#__PURE__*/React.createElement(Select, {
+  }, /*#__PURE__*/React.createElement("span", { style: { flex: 1, color: "var(--text-soft)" } }, "🔁 ", c.name, " (recurring bill category)"), /*#__PURE__*/React.createElement(Select, {
     options: ["Select..."].concat((data.bankAccounts || []).map(a => a.name)),
     value: "Select...",
     onChange: ev => {
@@ -4285,7 +4694,7 @@ function Analytics({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Top Expense Category (Yearly)"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -4295,7 +4704,7 @@ function Analytics({
     }
   }, analytics.top.name), /*#__PURE__*/React.createElement("div", {
     style: {
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, fmt(analytics.top.total))), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -4313,7 +4722,7 @@ function Analytics({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Category Ranking"), top15.map(c => /*#__PURE__*/React.createElement("div", {
     key: c.name,
@@ -4329,11 +4738,11 @@ function Analytics({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, c.name), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, fmt(c.total))), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -4358,7 +4767,7 @@ function Analytics({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Family Member Spend"), analytics.familySpend.map(f => /*#__PURE__*/React.createElement("div", {
     key: f.name,
@@ -4379,7 +4788,7 @@ function Analytics({
       fontSize: 12,
       marginTop: 14,
       marginBottom: 8,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Monthly Allowance Limits"), (data.familyMembers || []).map(m => /*#__PURE__*/React.createElement("div", {
     key: m,
@@ -4396,7 +4805,7 @@ function Analytics({
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 12,
-      color: "#cbd5e1",
+      color: "var(--text-soft)",
       flex: 1
     }
   }, m), isAdmin ? /*#__PURE__*/React.createElement(Input, {
@@ -4409,7 +4818,7 @@ function Analytics({
   }) : /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11.5,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, fmt((data.familyAllowances || {})[m] || 0))), (() => {
     const u = allowanceUsage.find(a => a.member === m);
@@ -4449,7 +4858,7 @@ function Analytics({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Tenant-wise Rent Collection (Yearly)"), /*#__PURE__*/React.createElement("table", {
     style: {
@@ -4490,7 +4899,7 @@ function Backup({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, lastBackup ? `Aakhri backup: ${new Date(lastBackup).toLocaleString()} (${daysSince === 0 ? "aaj" : daysSince + " din pehle"})` : "Abhi tak koi backup nahi liya gaya."), daysSince !== null && daysSince >= 30 && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -4522,7 +4931,7 @@ function Backup({
   }, "Share Backup (recommended)"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 14
     }
   }, "Ek tap me Gmail, WhatsApp, Google Drive — jahan chahein seedha bhej dein."), /*#__PURE__*/React.createElement(Btn, {
@@ -4549,7 +4958,7 @@ function Backup({
   }, "Download Backup"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 14
     }
   }, "Phone me Excel file save karein, phir khud Gmail/Drive me upload karein."), /*#__PURE__*/React.createElement(Btn, {
@@ -4568,18 +4977,18 @@ function Backup({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 8,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Gmail me mehfooz rakhne ka tareeqa:"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       lineHeight: 1.7
     }
   }, "1. \"Share Backup\" dabayein → jo share-sheet khule usme ", /*#__PURE__*/React.createElement("b", null, "Gmail"), " select karein", /*#__PURE__*/React.createElement("br", null), "2. Apna khud ka email address \"To\" me daal dein (khud ko email karein)", /*#__PURE__*/React.createElement("br", null), "3. Send kar dein — file attachment ke sath Gmail me hamesha ke liye mehfooz rahegi", /*#__PURE__*/React.createElement("br", null), "4. Google Drive me rakhna ho to share-sheet me ", /*#__PURE__*/React.createElement("b", null, "Drive"), " select karein, ya download ki hui file Drive app me manually upload kar dein")), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 14
     }
   }, "Tip: Mahine me ek baar backup lene ki aadat daal lein — 30 din baad yahan reminder khud dikhega."));
@@ -4689,7 +5098,7 @@ function ZakatCalculator({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Extra Cash/Gold ghar par"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4702,7 +5111,7 @@ function ZakatCalculator({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Gold/Silver ki current value (Rs)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4715,7 +5124,7 @@ function ZakatCalculator({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Investments/Savings value (Rs)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4728,7 +5137,7 @@ function ZakatCalculator({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Nisab Value (Rs)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4759,7 +5168,7 @@ function ZakatCalculator({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 6
     }
   }, "Last Zakat Paid Date"), /*#__PURE__*/React.createElement(Input, {
@@ -4775,7 +5184,7 @@ function ZakatCalculator({
   }, calc.daysSince, " din guzar chuke hain (~1 lunar year = 354 din)", calc.dueForRenewal ? " — dobara Zakat calculate karne ka waqt aa gaya hai." : "")), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b"
+      color: "var(--muted2)"
     }
   }, "Nisab: 87.48g sona ya 612.36g chandi ki maujooda market value ke barabar — value khud check kar ke dalein (rate roz badalta hai)."));
 }
@@ -4824,7 +5233,7 @@ function NetWorthTracker({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, title), items.map(item => /*#__PURE__*/React.createElement("div", {
     key: item.id,
@@ -4897,7 +5306,7 @@ function NetWorthTracker({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Net Worth Trend"), /*#__PURE__*/React.createElement(LineChartSimple, {
     data: (data.netWorthHistory || []).map(h => ({
@@ -4936,7 +5345,7 @@ function TradingAccount({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Account Balance"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4949,7 +5358,7 @@ function TradingAccount({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Equity"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4962,7 +5371,7 @@ function TradingAccount({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Profit/Loss (overall)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -4975,7 +5384,7 @@ function TradingAccount({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 6
     }
   }, "Notes"), /*#__PURE__*/React.createElement(Input, {
@@ -4984,13 +5393,13 @@ function TradingAccount({
   })), t.lastUpdated && /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "Last updated: ", new Date(t.lastUpdated).toLocaleString()), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11.5,
-      color: "#64748b",
+      color: "var(--muted2)",
       marginTop: 10
     }
   }, "Filhal manual entry hai — MT5 se automatic sync ke liye alag backend chahiye hoga."));
@@ -5092,19 +5501,19 @@ function LoansTracker({
     style: { fontWeight: 700, marginBottom: 10, color: "#d8b4fe", fontSize: 13 }
   }, "🧮 Loan EMI Calculator"), /*#__PURE__*/React.createElement("div", {
     style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 12 }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "#94a3b8" } }, "Loan Name"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--muted)" } }, "Loan Name"), /*#__PURE__*/React.createElement(Input, {
     value: emiName,
     onChange: e => setEmiName(e.target.value),
     placeholder: "e.g. Car Loan"
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "#94a3b8" } }, "Principal Amount"), /*#__PURE__*/React.createElement(Input, {
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--muted)" } }, "Principal Amount"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: emiPrincipal,
     onChange: e => setEmiPrincipal(e.target.value)
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "#94a3b8" } }, "Annual Interest Rate % (0 agar bila sood)"), /*#__PURE__*/React.createElement(Input, {
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--muted)" } }, "Annual Interest Rate % (0 agar bila sood)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: emiRate,
     onChange: e => setEmiRate(e.target.value)
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "#94a3b8" } }, "Tenure (mahine)"), /*#__PURE__*/React.createElement(Input, {
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", { style: { fontSize: 11, color: "var(--muted)" } }, "Tenure (mahine)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: emiTenure,
     onChange: e => setEmiTenure(e.target.value)
@@ -5150,7 +5559,7 @@ function LoansTracker({
       onClick: () => removeLoan(l.id),
       style: {
         cursor: "pointer",
-        color: "#64748b"
+        color: "var(--muted2)"
       }
     }, "🗑")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5162,7 +5571,7 @@ function LoansTracker({
     }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Total Amount"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -5171,7 +5580,7 @@ function LoansTracker({
     })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Monthly Installment"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -5180,7 +5589,7 @@ function LoansTracker({
     })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Total Installments"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -5189,7 +5598,7 @@ function LoansTracker({
     })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, "Paid So Far"), /*#__PURE__*/React.createElement(Input, {
       type: "number",
@@ -5215,7 +5624,7 @@ function LoansTracker({
         display: "flex",
         justifyContent: "space-between",
         fontSize: 11,
-        color: "#94a3b8"
+        color: "var(--muted)"
       }
     }, /*#__PURE__*/React.createElement("span", null, l.remaining, " installments baaqi"), /*#__PURE__*/React.createElement("span", null, fmt(l.remainingAmount), " remaining")));
   })));
@@ -5250,7 +5659,7 @@ function WhatIfSimulator({
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 4
     }
   }, "Category"), /*#__PURE__*/React.createElement(Select, {
@@ -5260,7 +5669,7 @@ function WhatIfSimulator({
   })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 4
     }
   }, "% Change (jaise -20 = 20% kam, +15 = 15% zyada)"), /*#__PURE__*/React.createElement(Input, {
@@ -5270,7 +5679,7 @@ function WhatIfSimulator({
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "#64748b"
+      color: "var(--muted2)"
     }
   }, "Baseline: \"", category, "\" ka ", CURRENT_YEAR, " ka mahana औसत (average) kharch — ", fmt(Math.round(avgMonthly)), " / mahina.")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5300,12 +5709,12 @@ function WhatIfSimulator({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Overall Asar (", CURRENT_YEAR, ")"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
-      color: "#cbd5e1",
+      color: "var(--text-soft)",
       marginBottom: 6
     }
   }, "Mojooda total kharch (", CURRENT_YEAR, "): ", /*#__PURE__*/React.createElement("b", null, fmt(Math.round(overallYearTotal)))), /*#__PURE__*/React.createElement("div", {
@@ -5329,7 +5738,7 @@ function YearComparisonSection({
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 10,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Multi-Year Comparison"), /*#__PURE__*/React.createElement(BarChartSimple, {
     data: rows.map(r => ({
@@ -5431,7 +5840,7 @@ function GlobalSearch({
   })), query.trim() && /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 10
     }
   }, results.length, " result", results.length !== 1 ? "s" : "", " mile"), /*#__PURE__*/React.createElement(Card, {
@@ -5461,7 +5870,7 @@ function GlobalSearch({
     style: {
       padding: 20,
       textAlign: "center",
-      color: "#64748b",
+      color: "var(--muted2)",
       fontSize: 13
     }
   }, "Kuch nahi mila.")));
@@ -5539,7 +5948,7 @@ function TaxHelper() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Aap kaunse category me hain?"), /*#__PURE__*/React.createElement("select", {
     value: filerType,
@@ -5556,7 +5965,7 @@ function TaxHelper() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Annual Taxable Income (Rs)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
@@ -5587,12 +5996,12 @@ function TaxHelper() {
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 8,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "FY 2025-26 Salaried Slabs (Finance Act 2025)"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12,
-      color: "#94a3b8",
+      color: "var(--muted)",
       lineHeight: 1.8
     }
   }, "Up to Rs 600,000 — 0%", /*#__PURE__*/React.createElement("br", null), "Rs 600,001 – 1,200,000 — 1% of amount exceeding 600,000", /*#__PURE__*/React.createElement("br", null), "Rs 1,200,001 – 2,200,000 — Rs 6,000 + 11% of amount exceeding 1,200,000", /*#__PURE__*/React.createElement("br", null), "Rs 2,200,001 – 3,200,000 — Rs 116,000 + 23% of amount exceeding 2,200,000", /*#__PURE__*/React.createElement("br", null), "Rs 3,200,001 – 4,100,000 — Rs 346,000 + 30% of amount exceeding 3,200,000", /*#__PURE__*/React.createElement("br", null), "Above Rs 4,100,000 — Rs 616,000 + 35% of amount exceeding 4,100,000", /*#__PURE__*/React.createElement("br", null), "(+9% surcharge if annual income exceeds Rs 10,000,000)"))) : /*#__PURE__*/React.createElement(Card, {
@@ -5604,12 +6013,12 @@ function TaxHelper() {
       fontWeight: 700,
       fontSize: 13,
       marginBottom: 8,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, "Business / Non-Salaried (including Trading Income)"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       lineHeight: 1.7
     }
   }, "Non-salaried/business individuals aur AOPs ki slabs salaried se zyada hoti hain (roughly 15% se shuru ho kar 45% tak) — lekin exact brackets budget-to-budget change hote hain, aur forex/trading income ka classification (business income vs capital gains vs koi special regime) khud complex hai.", /*#__PURE__*/React.createElement("br", null), /*#__PURE__*/React.createElement("br", null), "Is liye yahan koi fixed calculation nahi de rahe — galat number se nuksan ho sakta hai. Sahi figure ke liye:", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "iris.fbr.gov.pk"), " pe apna record dekhein, ya", /*#__PURE__*/React.createElement("br", null), "• Kisi tax consultant/chartered accountant se milein")));
@@ -5681,6 +6090,7 @@ function PrintableReport({
     subtitle: "Print karein ya shareable image banayein"
   }), /*#__PURE__*/React.createElement("div", {
     ref: cardRef,
+    className: "gf-dark",
     style: {
       background: "#0B1220",
       padding: 28,
@@ -5695,19 +6105,7 @@ function PrintableReport({
       gap: 10,
       marginBottom: 18
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 40,
-      height: 40,
-      borderRadius: 10,
-      background: "#2563eb",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: 800,
-      color: "#fff"
-    }
-  }, "GF"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Logo, { size: 40 }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontWeight: 800,
       color: "#fff",
@@ -5717,7 +6115,7 @@ function PrintableReport({
   }, "GHAR FINANCE"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, MONTHS[now.getMonth()], " ", now.getFullYear(), " Report Card"))), rows.map(([l, v]) => /*#__PURE__*/React.createElement("div", {
     key: l,
@@ -5730,7 +6128,7 @@ function PrintableReport({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, l), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -5748,7 +6146,7 @@ function PrintableReport({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
-      color: "#94a3b8"
+      color: "var(--muted)"
     }
   }, "Financial Health Score"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5761,7 +6159,7 @@ function PrintableReport({
       marginTop: 16,
       textAlign: "center",
       fontSize: 10,
-      color: "#64748b"
+      color: "var(--muted2)"
     }
   }, "Generated by Ghar Finance")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -5848,7 +6246,7 @@ function Instructions() {
   }, "🔒 App PIN Lock"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 10
     }
   }, currentPin ? "PIN lock is waqt ON hai — app khulte waqt PIN mangega." : "Abhi koi PIN set nahi hai. Local device privacy ke liye PIN laga sakte hain (yeh sirf is phone/browser par lagu hota hai, cloud data alag rehta hai)."), currentPin ? /*#__PURE__*/React.createElement(Btn, {
@@ -5886,7 +6284,7 @@ function Instructions() {
   }, t), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
-      color: "#cbd5e1"
+      color: "var(--text-soft)"
     }
   }, d))));
 }
@@ -5897,19 +6295,30 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState("login");
+  const [info, setInfo] = useState("");
+  const resetPassword = async () => {
+    setError(""); setInfo("");
+    if (!email.trim()) { setError("Pehle upar apni email likhein, phir 'Password bhool gaye' dabayein."); return; }
+    try { await auth.sendPasswordResetEmail(email.trim()); setInfo("Password badalne ka link aap ki email par bhej diya gaya hai."); }
+    catch (err) { setError("Link nahi bhej saka: " + (err.code === "auth/user-not-found" ? "ye email registered nahi hai." : err.message)); }
+  };
   const handleLogin = async e => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      await auth.signInWithEmailAndPassword(email.trim(), password);
+      if (mode === "signup") await auth.createUserWithEmailAndPassword(email.trim(), password);
+      else await auth.signInWithEmailAndPassword(email.trim(), password);
     } catch (err) {
       const map = {
         "auth/invalid-email": "Email theek se likhein.",
         "auth/user-not-found": "Yeh email register nahi hai. Admin se naya account banwayein.",
         "auth/wrong-password": "Password ghalat hai.",
         "auth/invalid-credential": "Email ya password ghalat hai.",
-        "auth/too-many-requests": "Bohot zyada koshishein ho gayi — thodi der baad try karein."
+        "auth/too-many-requests": "Bohot zyada koshishein ho gayi — thodi der baad try karein.",
+        "auth/email-already-in-use": "Ye email pehle se registered hai — Login karein.",
+        "auth/weak-password": "Password kam az kam 6 characters ka rakhein."
       };
       setError(map[err.code] || "Login fail ho gaya: " + err.message);
     }
@@ -5934,29 +6343,16 @@ function Login() {
       textAlign: "center",
       marginBottom: 26
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 56,
-      height: 56,
-      borderRadius: 14,
-      background: "#2563eb",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontWeight: 800,
-      fontSize: 20,
-      margin: "0 auto 14px"
-    }
-  }, "GF"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", { style: { display: "flex", justifyContent: "center", marginBottom: 14 } }, /*#__PURE__*/React.createElement(Logo, { size: 64 })), /*#__PURE__*/React.createElement("div", {
     style: {
       fontWeight: 800,
       fontSize: 18,
       letterSpacing: .5
     }
-  }, "GHAR FINANCE"), /*#__PURE__*/React.createElement("div", {
+  }, "Ghar Finance"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginTop: 4
     }
   }, "Family Budget System — Login karein")), /*#__PURE__*/React.createElement(Card, {
@@ -5972,7 +6368,7 @@ function Login() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 5
     }
   }, "Email"), /*#__PURE__*/React.createElement(Input, {
@@ -5988,7 +6384,7 @@ function Login() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 5
     }
   }, "Password"), /*#__PURE__*/React.createElement(Input, {
@@ -6006,20 +6402,27 @@ function Login() {
       borderRadius: 8,
       marginBottom: 14
     }
-  }, error), /*#__PURE__*/React.createElement(Btn, {
+  }, error), info && /*#__PURE__*/React.createElement("div", {
+    style: { background: "rgba(34,197,94,.12)", color: "#22c55e", fontSize: 12.5, padding: "9px 12px", borderRadius: 8, marginBottom: 14 }
+  }, info), /*#__PURE__*/React.createElement(Btn, {
     kind: "primary",
     style: {
       width: "100%",
       justifyContent: "center"
     }
-  }, loading ? "Login ho raha hai..." : "Login"))), /*#__PURE__*/React.createElement("div", {
+  }, loading ? "Ek minute..." : mode === "signup" ? "Account banayein" : "Login"))), /*#__PURE__*/React.createElement("div", {
+    onClick: () => { setMode(mode === "login" ? "signup" : "login"); setError(""); },
     style: {
       textAlign: "center",
-      fontSize: 11.5,
-      color: "#64748b",
+      fontSize: 12.5,
+      color: "#60a5fa",
+      cursor: "pointer",
       marginTop: 16
     }
-  }, "Naya account chahiye? Admin (Ahsan) se Firebase Console se banwayein.")));
+  }, mode === "login" ? "Naya account banana hai? Yahan dabayein" : "Pehle se account hai? Login karein"), mode === "login" && /*#__PURE__*/React.createElement("div", {
+    onClick: resetPassword,
+    style: { textAlign: "center", fontSize: 12.5, color: "var(--muted)", cursor: "pointer", marginTop: 10 }
+  }, "Password bhool gaye?")));
 }
 function PinGate({
   user
@@ -6060,7 +6463,7 @@ function PinGate({
       setTimeout(() => tryUnlock(next), 80);
     }
   };
-  if (unlocked) return /*#__PURE__*/React.createElement(App, {
+  if (unlocked) return /*#__PURE__*/React.createElement(HouseholdGate, {
     user: user
   });
   return /*#__PURE__*/React.createElement("div", {
@@ -6071,7 +6474,7 @@ function PinGate({
       alignItems: "center",
       justifyContent: "center",
       background: "#020617",
-      color: "#e2e8f0",
+      color: "var(--text)",
       padding: 20
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -6088,7 +6491,7 @@ function PinGate({
   }, "Ghar Finance Locked"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
-      color: "#94a3b8",
+      color: "var(--muted)",
       marginBottom: 18
     }
   }, "PIN daalein"), /*#__PURE__*/React.createElement("div", {
@@ -6136,7 +6539,7 @@ function PinGate({
       borderRadius: 12,
       background: d === "" ? "transparent" : "#1e293b",
       border: d === "" ? "none" : "1px solid #334155",
-      color: "#e2e8f0",
+      color: "var(--text)",
       fontSize: 18,
       cursor: d === "" ? "default" : "pointer"
     }
@@ -6153,7 +6556,7 @@ function AuthGate() {
         alignItems: "center",
         justifyContent: "center",
         background: "#020617",
-        color: "#94a3b8",
+        color: "var(--muted)",
         fontSize: 13
       }
     }, "Loading...");
