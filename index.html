@@ -4513,6 +4513,18 @@ function AutoBackups({ familyDoc, user, dataRef, onRestore }) {
     catch (e) { alert("Backup nahi ban saka: " + ((e && e.code) || e)); }
     setBusy(false);
   };
+  const del = async b => {
+    if (!window.confirm("Ye backup hata dein?")) return;
+    try { await familyDoc.collection("backups").doc(b.id).delete(); await load(); } catch (e) { alert("Hata nahi saka: " + ((e && e.code) || e)); }
+  };
+  const trim = async () => {
+    const extra = (list || []).slice(5);
+    if (!extra.length) return;
+    if (!window.confirm(`Sirf sab se nayi 5 rakh kar baqi ${extra.length} purani hata dein?`)) return;
+    setBusy(true);
+    try { await Promise.all(extra.map(b => familyDoc.collection("backups").doc(b.id).delete())); await load(); } catch (e) { alert("Hata nahi saka: " + ((e && e.code) || e)); }
+    setBusy(false);
+  };
   const restore = async b => {
     const when = new Date(b.createdAtMs).toLocaleString();
     if (!window.confirm(`Poora data ${when} wali copy se badal dein?\nMojooda data pehle khud-ba-khud ek nayi backup me mehfooz ho jayega.`)) return;
@@ -4523,12 +4535,12 @@ function AutoBackups({ familyDoc, user, dataRef, onRestore }) {
   return h(Card, { style: { padding: 16, marginTop: 16 } },
     h("div", { style: { fontWeight: 800, marginBottom: 4 } }, "☁️ Khud-kaar backup (cloud me)"),
     h("div", { style: { fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, marginBottom: 10 } }, "Admin ki app har hafte khud ek copy cloud me rakhti hai (aakhri 8 rehti hain). Koi bara galat kaam ho jaye to yahan se purani copy wapas laga sakte hain."),
-    h(Btn, { kind: "primary", onClick: busy ? undefined : now }, busy ? "..." : "Abhi backup lein"),
+    h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, h(Btn, { kind: "primary", onClick: busy ? undefined : now }, busy ? "..." : "Abhi backup lein"), (list || []).length > 5 && h(Btn, { onClick: busy ? undefined : trim }, "Purani hatayein (5 rakhein)")),
     err && h("div", { style: { color: "#f59e0b", fontSize: 12.5, marginTop: 10 } }, err),
     list && list.length === 0 && !err && h("div", { style: { fontSize: 12.5, color: "var(--muted)", marginTop: 10 } }, "Abhi koi cloud backup nahi hai. Ye pehli dafa app khulne ke thori der baad khud ban jayegi."),
     (list || []).map(b => h("div", { key: b.id, style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 0", borderTop: "1px solid var(--border)", fontSize: 13 } },
-      h("div", null, h("div", { style: { fontWeight: 600 } }, new Date(b.createdAtMs).toLocaleString()), h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, b.kind === "auto" ? "khud-kaar" : b.kind === "pre-restore" ? "wapas lagane se pehle" : "haath se", " · ", b.by, " · ", Math.round(JSON.stringify(b.payload || {}).length / 1024), " KB")),
-      h(Btn, { onClick: () => restore(b) }, "Wapas lagayein"))));
+      h("div", null, h("div", { style: { fontWeight: 600 } }, new Date(b.createdAtMs).toLocaleString()), h("div", { style: { fontSize: 11.5, color: "var(--muted)" } }, b.kind === "auto" ? "khud-kaar" : b.kind === "pre-restore" ? "wapas lagane se pehle" : b.kind === "pre-safai" ? "safai se pehle" : "haath se", " · ", b.by, " · ", Math.round(JSON.stringify(b.payload || {}).length / 1024), " KB")),
+      h("div", { style: { display: "flex", gap: 6 } }, h(Btn, { onClick: () => restore(b) }, "Wapas lagayein"), h(Btn, { onClick: () => del(b) }, "🗑")))));
 }
 function safaiPlan(data) {
   const norm = x => String(x || "").trim().toLowerCase().replace(/\s+/g, " ");
