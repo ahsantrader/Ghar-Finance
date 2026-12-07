@@ -1266,6 +1266,19 @@ function computeAccountBalances(data) {
 // Expected rent for a tenant right now, given their move-in date and a 10%
 // increase applied every 12 months from that anniversary (not the calendar year).
 function computeExpectedRent(unit, asOfDate) {
+  if (Number(unit.currentRent) > 0 && unit.moveInDate) {
+    const mi = new Date(unit.moveInDate);
+    if (!isNaN(mi)) {
+      // Rent goes up 10% every January (not on the move-in anniversary).
+      const now = asOfDate || new Date();
+      const baseYear = Number(unit.currentRentYear) || now.getFullYear();
+      const yrs = Math.max(0, now.getFullYear() - baseYear);
+      let cur = Number(unit.currentRent);
+      for (let i = 0; i < yrs; i++) cur = Math.round(cur * 1.1);
+      const nx = new Date(Date.UTC(now.getFullYear() + 1, 0, 1));
+      return { expectedRent: cur, nextRent: Math.round(cur * 1.1), yearsCompleted: yrs, nextIncreaseDate: nx, fromCurrent: true };
+    }
+  }
   if (!unit.moveInDate || !unit.baseRent) return null;
   const moveIn = new Date(unit.moveInDate);
   if (isNaN(moveIn)) return null;
@@ -2511,7 +2524,13 @@ function RentTracker({
     onChange: e => updateUnitField(u.id, "moveInDate", e.target.value)
   })), /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 130 }
-  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Base Monthly Rent"), /*#__PURE__*/React.createElement(Input, {
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Abhi ka Kiraya (current)"), /*#__PURE__*/React.createElement(Input, {
+    type: "number",
+    value: u.currentRent || "",
+    onChange: e => { updateUnitField(u.id, "currentRent", Number(e.target.value)); updateUnitField(u.id, "currentRentYear", new Date().getFullYear()); }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, minWidth: 130 }
+  }, /*#__PURE__*/React.createElement("div", { style: { fontSize: 10, color: "var(--muted2)" } }, "Base Monthly Rent (purana)"), /*#__PURE__*/React.createElement(Input, {
     type: "number",
     value: u.baseRent || "",
     onChange: e => updateUnitField(u.id, "baseRent", Number(e.target.value))
@@ -2556,7 +2575,7 @@ function RentTracker({
     return /*#__PURE__*/React.createElement("div", {
       key: u.id,
       style: { marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid #1e293b", fontSize: 12.5, color: "var(--text-soft)" }
-    }, /*#__PURE__*/React.createElement("div", { style: { fontWeight: 600, color: "var(--text)", marginBottom: 2 } }, u.name), u.moveInDate && /*#__PURE__*/React.createElement("div", null, "📅 Move-in: ", u.moveInDate), Number(u.advanceAmount || 0) > 0 && /*#__PURE__*/React.createElement("div", null, "💵 Advance liya hua: ", fmt(u.advanceAmount)), exp && /*#__PURE__*/React.createElement("div", null, "📈 Current expected rent (10% izafa ke sath): ", /*#__PURE__*/React.createElement("b", null, fmt(exp.expectedRent)), " — agla izafa: ", exp.nextIncreaseDate.toISOString().slice(0, 10)));
+    }, /*#__PURE__*/React.createElement("div", { style: { fontWeight: 600, color: "var(--text)", marginBottom: 2 } }, u.name), u.moveInDate && /*#__PURE__*/React.createElement("div", null, "📅 Move-in: ", u.moveInDate), Number(u.advanceAmount || 0) > 0 && /*#__PURE__*/React.createElement("div", null, "💵 Advance liya hua: ", fmt(u.advanceAmount)), exp && /*#__PURE__*/React.createElement("div", null, exp.fromCurrent ? "📈 Abhi ka kiraya: " : "📈 Current expected rent (10% izafa ke sath): ", /*#__PURE__*/React.createElement("b", null, fmt(exp.expectedRent)), " — agla izafa: ", exp.nextIncreaseDate.toISOString().slice(0, 10), exp.fromCurrent ? " (10% ke baad ≈ " + fmt(exp.nextRent) + ")" : ""));
   }), data.rentUnits.filter(u => u.moveInDate || u.advanceAmount).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 12, color: "var(--muted2)" }
   }, "Abhi kisi tenant ka Move-in Date/Advance set nahi — \"⚙ Manage Tenants\" se set karein.")), /*#__PURE__*/React.createElement(Card, {
@@ -4561,7 +4580,13 @@ function safaiPlan(data) {
     rent[k] = r;
   });
   if (junk) ops.push(`${junk} khali rent rows (0/0, bina notes) hataen`);
-  const next = { ...data, expenses: ex, expenseCategories: cats, recurringCategories: rec, bankAccounts: banks, udhaar: ud, rent };
+  const CUR = { "aqeel": 46500, "aslam": 20600, "asif": 15700, "rema": 13000 };
+  const units = (data.rentUnits || []).map(u => {
+    const k = Object.keys(CUR).find(x => norm(u.name).startsWith(x));
+    if (k && (Number(u.currentRent) !== CUR[k] || Number(u.currentRentYear) !== 2026)) { ops.push(`${u.name}: abhi ka kiraya ${CUR[k]} set`); return { ...u, currentRent: CUR[k], currentRentYear: 2026 }; }
+    return u;
+  });
+  const next = { ...data, rentUnits: units, expenses: ex, expenseCategories: cats, recurringCategories: rec, bankAccounts: banks, udhaar: ud, rent };
   return { ops, next };
 }
 function SafaiCard({ data, setData, familyDoc, user, dataRef }) {
